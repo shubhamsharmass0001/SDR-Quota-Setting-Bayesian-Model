@@ -1,0 +1,7 @@
+region,n,mean_attainment_pct,median_attainment_pct,sales_weighted_attainment_pct,std_attainment_pct,achievement_rate_pct,mean_target_difficulty
+Midwest,10,55.52,49.48,100.23,51.8,30.0,10.5153
+West,9,64.6,20.02,217.96,95.58,22.2,14.4861
+Northeast,6,74.86,63.74,143.83,61.01,33.3,6.3543
+Southwest,12,84.04,79.37,153.36,62.92,25.0,5.275
+Southeast,6,110.28,112.36,124.84,29.32,83.3,0.5331
+Northwest,7,111.0,127.62,129.82,48.42,57.1,0.5663

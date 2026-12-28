@@ -1,0 +1,4 @@
+method,n_territory_quarters,mean_attainment_pct,std_attainment_pct,regional_mean_gap_pct,achievement_rate_pct,median_required_growth_pct
+original_benchmark_rescaled,400,75.99,53.25,49.06,34.2,6.33
+proportional_historical,360,81.09,52.26,32.36,32.8,6.13
+proposed_40_30_20_10,400,75.0,69.43,52.74,28.2,22.48

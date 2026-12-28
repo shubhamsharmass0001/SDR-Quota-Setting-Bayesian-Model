@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# Environment
+.env
+.env.local
+
+# Local generated data, caches & outputs
+outputs/
+exports/
+Data/generated/
+Data/imports/
+.cache/
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.db
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.log

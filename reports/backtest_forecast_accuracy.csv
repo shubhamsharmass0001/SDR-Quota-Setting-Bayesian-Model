@@ -1,0 +1,4 @@
+model,avg_mae,avg_wape_pct
+Last-Quarter Naive,15800.89,43.55
+Seasonal-Naive (t-4),41858.55,116.35
+Original Notebook Benchmark (60/40 ±35% cap),20872.79,57.75

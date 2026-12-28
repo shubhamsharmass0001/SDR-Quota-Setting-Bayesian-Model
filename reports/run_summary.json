@@ -1,0 +1,547 @@
+{
+  "generated_at": "2026-12-28T13:13:35Z",
+  "seed": 42,
+  "source_mode": "sfe_v1_project1",
+  "manifest": {
+    "schema_version": "sfe_v1",
+    "exported_at": "2026-12-28T12:55:24Z",
+    "scenario_id": "BASELINE",
+    "is_baseline_only": true,
+    "seed": 42,
+    "currency": "USD",
+    "units": {
+      "sales": "USD",
+      "assigned_target": "USD",
+      "market_potential": "USD",
+      "capacity_hours": "hours_per_quarter",
+      "planned_workload_hours": "hours_per_quarter",
+      "competition_index": "ratio_0_to_1"
+    },
+    "date_range": {
+      "quarter_start_min": "2021-01-01",
+      "quarter_start_max": "2024-10-01",
+      "n_quarters": 16,
+      "raw_source_coverage": "2023-01-01 .. 2024-12-01"
+    },
+    "sources": {
+      "observed_raw_synthetic": "Data/raw/*.csv (2023\u20132024 monthly sales/calls)",
+      "simulated_backtest_history": "2021\u20132022 deterministic synthetic extension (fixed seed)"
+    },
+    "simulation_flags": {
+      "is_synthetic": true,
+      "assigned_target_simulated": false,
+      "optimized_workload_is_history": false,
+      "as_of_date_semantics": "Planning inputs available on or before as_of_date; realized sales available after quarter close"
+    },
+    "files": {
+      "territories": "territories.csv",
+      "territory_period": "territory_period.csv",
+      "sample_territories": "sample/territories.csv",
+      "sample_territory_period": "sample/territory_period.csv"
+    },
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "territories_rows": 50,
+      "territory_period_rows": 800,
+      "quarters_count": 16,
+      "assigned_target_null_pct": 100.0
+    },
+    "import_validation": {
+      "valid": true,
+      "errors": [],
+      "territories_rows": 50,
+      "period_rows": 800,
+      "n_quarters": 16,
+      "assigned_target_null_pct": 100.0
+    },
+    "imported_from": "/Users/shubhamsharma/Documents/Pharmaceutical-SFE/Pharma-SFE-Territory-Optimization/exports/sfe_v1"
+  },
+  "eval_quarter": "2024-10-01",
+  "derived_total_goal": 1736143.75,
+  "allocation_meta": {
+    "total_goal": 1736143.75,
+    "pre_round_total": 1736143.75,
+    "post_round_total": 1736143.75,
+    "rounding_residual": 0.0,
+    "reconciled": true,
+    "requested_weights": {
+      "historical_sales": 0.4000000000000001,
+      "market_potential": 0.30000000000000004,
+      "growth_opportunity": 0.20000000000000004,
+      "capacity": 0.10000000000000002
+    },
+    "effective_weights": {
+      "historical_sales": 0.4000000000000001,
+      "market_potential": 0.30000000000000004,
+      "growth_opportunity": 0.20000000000000004,
+      "capacity": 0.10000000000000002
+    },
+    "zero_factors_redistributed": [],
+    "eligible_territories": 50,
+    "excluded_territories": 0,
+    "override_count": 0
+  },
+  "bayesian_diagnostics": {
+    "status": "OK",
+    "model": "hierarchical_pymc_log1p_normal",
+    "mode": "smoke",
+    "seed": 42,
+    "cutoff_quarter": "2024-10-01",
+    "n_train_rows": 750,
+    "n_posterior_draws": 600,
+    "max_rhat": 1.01,
+    "min_ess_bulk": 332.0,
+    "divergences": 0,
+    "stable": true,
+    "cache_hit": false
+  },
+  "fairness_summary": {
+    "overall_mean_attainment_pct": 80.66,
+    "overall_std_attainment_pct": 63.64,
+    "overall_achievement_rate_pct": 38.0,
+    "max_regional_mean_gap_pct": 55.48,
+    "anova": {
+      "f_stat": 1.0242,
+      "p_value": 0.41516,
+      "eta_squared": 0.1043
+    },
+    "kruskal_wallis": {
+      "h_stat": 7.9837,
+      "p_value": 0.157134
+    },
+    "review_flag_counts": {
+      "NORMAL": 40,
+      "REVIEW_LOW_PROB": 10
+    },
+    "group_summary": [
+      {
+        "region": "Midwest",
+        "n": 10,
+        "mean_attainment_pct": 55.52,
+        "median_attainment_pct": 49.48,
+        "sales_weighted_attainment_pct": 100.23,
+        "std_attainment_pct": 51.8,
+        "achievement_rate_pct": 30.0,
+        "mean_target_difficulty": 10.5153
+      },
+      {
+        "region": "West",
+        "n": 9,
+        "mean_attainment_pct": 64.6,
+        "median_attainment_pct": 20.02,
+        "sales_weighted_attainment_pct": 217.96,
+        "std_attainment_pct": 95.58,
+        "achievement_rate_pct": 22.2,
+        "mean_target_difficulty": 14.4861
+      },
+      {
+        "region": "Northeast",
+        "n": 6,
+        "mean_attainment_pct": 74.86,
+        "median_attainment_pct": 63.74,
+        "sales_weighted_attainment_pct": 143.83,
+        "std_attainment_pct": 61.01,
+        "achievement_rate_pct": 33.3,
+        "mean_target_difficulty": 6.3543
+      },
+      {
+        "region": "Southwest",
+        "n": 12,
+        "mean_attainment_pct": 84.04,
+        "median_attainment_pct": 79.37,
+        "sales_weighted_attainment_pct": 153.36,
+        "std_attainment_pct": 62.92,
+        "achievement_rate_pct": 25.0,
+        "mean_target_difficulty": 5.275
+      },
+      {
+        "region": "Southeast",
+        "n": 6,
+        "mean_attainment_pct": 110.28,
+        "median_attainment_pct": 112.36,
+        "sales_weighted_attainment_pct": 124.84,
+        "std_attainment_pct": 29.32,
+        "achievement_rate_pct": 83.3,
+        "mean_target_difficulty": 0.5331
+      },
+      {
+        "region": "Northwest",
+        "n": 7,
+        "mean_attainment_pct": 111.0,
+        "median_attainment_pct": 127.62,
+        "sales_weighted_attainment_pct": 129.82,
+        "std_attainment_pct": 48.42,
+        "achievement_rate_pct": 57.1,
+        "mean_target_difficulty": 0.5663
+      }
+    ],
+    "correlations": [
+      {
+        "feature": "lag_1_sales",
+        "n": 50,
+        "pearson_r": 0.8487,
+        "pearson_p": 0.0,
+        "spearman_rho": 0.9233,
+        "spearman_p": 0.0
+      },
+      {
+        "feature": "yoy_growth_pct",
+        "n": 50,
+        "pearson_r": 0.1047,
+        "pearson_p": 0.469125,
+        "spearman_rho": 0.0773,
+        "spearman_p": 0.593413
+      },
+      {
+        "feature": "market_potential",
+        "n": 50,
+        "pearson_r": 0.0066,
+        "pearson_p": 0.96377,
+        "spearman_rho": 0.0074,
+        "spearman_p": 0.959452
+      },
+      {
+        "feature": "competition_index",
+        "n": 50,
+        "pearson_r": -0.3708,
+        "pearson_p": 0.008027,
+        "spearman_rho": -0.3299,
+        "spearman_p": 0.019297
+      },
+      {
+        "feature": "capacity_hours",
+        "n": 50,
+        "pearson_r": 0.6391,
+        "pearson_p": 1e-06,
+        "spearman_rho": 0.6479,
+        "spearman_p": 0.0
+      }
+    ],
+    "regression": {
+      "status": "OK",
+      "n_obs": 50,
+      "r_squared": 0.7917,
+      "adj_r_squared": 0.7383,
+      "clustered_by": "territory_id",
+      "coefficients": [
+        {
+          "term": "Intercept",
+          "coef": 74.798,
+          "se": 9.252,
+          "ci_low": 56.665,
+          "ci_high": 92.93,
+          "p_value": 0.0,
+          "p_value_fdr_bh": 0.0
+        },
+        {
+          "term": "C(region)[T.Northeast]",
+          "coef": -18.012,
+          "se": 14.192,
+          "ci_low": -45.827,
+          "ci_high": 9.803,
+          "p_value": 0.204375,
+          "p_value_fdr_bh": 0.374687
+        },
+        {
+          "term": "C(region)[T.Northwest]",
+          "coef": 16.724,
+          "se": 13.147,
+          "ci_low": -9.043,
+          "ci_high": 42.49,
+          "p_value": 0.203342,
+          "p_value_fdr_bh": 0.374687
+        },
+        {
+          "term": "C(region)[T.Southeast]",
+          "coef": 29.973,
+          "se": 15.636,
+          "ci_low": -0.672,
+          "ci_high": 60.618,
+          "p_value": 0.055242,
+          "p_value_fdr_bh": 0.202553
+        },
+        {
+          "term": "C(region)[T.Southwest]",
+          "coef": 5.162,
+          "se": 11.166,
+          "ci_low": -16.724,
+          "ci_high": 27.048,
+          "p_value": 0.643874,
+          "p_value_fdr_bh": 0.786958
+        },
+        {
+          "term": "C(region)[T.West]",
+          "coef": 4.687,
+          "se": 19.43,
+          "ci_low": -33.395,
+          "ci_high": 42.77,
+          "p_value": 0.809374,
+          "p_value_fdr_bh": 0.890312
+        },
+        {
+          "term": "_z_lag_1_sales",
+          "coef": 49.559,
+          "se": 15.242,
+          "ci_low": 19.685,
+          "ci_high": 79.433,
+          "p_value": 0.001148,
+          "p_value_fdr_bh": 0.006314
+        },
+        {
+          "term": "_z_yoy_growth_pct",
+          "coef": 4.221,
+          "se": 4.878,
+          "ci_low": -5.339,
+          "ci_high": 13.781,
+          "p_value": 0.386823,
+          "p_value_fdr_bh": 0.607865
+        },
+        {
+          "term": "_z_market_potential",
+          "coef": -7.993,
+          "se": 5.411,
+          "ci_low": -18.599,
+          "ci_high": 2.612,
+          "p_value": 0.139605,
+          "p_value_fdr_bh": 0.374687
+        },
+        {
+          "term": "_z_competition_index",
+          "coef": 0.195,
+          "se": 7.395,
+          "ci_low": -14.298,
+          "ci_high": 14.688,
+          "p_value": 0.978982,
+          "p_value_fdr_bh": 0.978982
+        },
+        {
+          "term": "_z_capacity_hours",
+          "coef": 7.994,
+          "se": 12.205,
+          "ci_low": -15.928,
+          "ci_high": 31.915,
+          "p_value": 0.512504,
+          "p_value_fdr_bh": 0.704693
+        }
+      ]
+    }
+  },
+  "fixture_checks": {
+    "known_bias_north_mean_attainment": 79.51,
+    "known_bias_max_gap": 31.8,
+    "neutral_max_gap": 3.63
+  },
+  "backtest": {
+    "status": "OK",
+    "min_train_quarters": 8,
+    "evaluated_quarters": [
+      "2023-01-01",
+      "2023-04-01",
+      "2023-07-01",
+      "2023-10-01",
+      "2024-01-01",
+      "2024-04-01",
+      "2024-07-01",
+      "2024-10-01"
+    ],
+    "n_evaluated_quarters": 8,
+    "growth_assumption": 0.05,
+    "forecast_accuracy": [
+      {
+        "model": "Last-Quarter Naive",
+        "avg_mae": 15800.89,
+        "avg_wape_pct": 43.55
+      },
+      {
+        "model": "Seasonal-Naive (t-4)",
+        "avg_mae": 41858.55,
+        "avg_wape_pct": 116.35
+      },
+      {
+        "model": "Original Notebook Benchmark (60/40 \u00b135% cap)",
+        "avg_mae": 20872.79,
+        "avg_wape_pct": 57.75
+      }
+    ],
+    "per_quarter_forecast": [
+      {
+        "quarter_start": "2023-01-01",
+        "n_territories": 50,
+        "mae_last_q": 70659.16,
+        "wape_last_q_pct": 191.98,
+        "mae_seasonal_naive": 73056.02,
+        "wape_seasonal_naive_pct": 198.49,
+        "mae_orig_benchmark": 71273.68,
+        "wape_orig_benchmark_pct": 193.64
+      },
+      {
+        "quarter_start": "2023-04-01",
+        "n_territories": 50,
+        "mae_last_q": 9529.53,
+        "wape_last_q_pct": 25.24,
+        "mae_seasonal_naive": 81679.21,
+        "wape_seasonal_naive_pct": 216.33,
+        "mae_orig_benchmark": 19637.42,
+        "wape_orig_benchmark_pct": 52.01
+      },
+      {
+        "quarter_start": "2023-07-01",
+        "n_territories": 50,
+        "mae_last_q": 8611.81,
+        "wape_last_q_pct": 24.24,
+        "mae_seasonal_naive": 75363.59,
+        "wape_seasonal_naive_pct": 212.09,
+        "mae_orig_benchmark": 17494.13,
+        "wape_orig_benchmark_pct": 49.23
+      },
+      {
+        "quarter_start": "2023-10-01",
+        "n_territories": 50,
+        "mae_last_q": 7267.42,
+        "wape_last_q_pct": 21.33,
+        "mae_seasonal_naive": 72261.97,
+        "wape_seasonal_naive_pct": 212.14,
+        "mae_orig_benchmark": 14997.21,
+        "wape_orig_benchmark_pct": 44.03
+      },
+      {
+        "quarter_start": "2024-01-01",
+        "n_territories": 50,
+        "mae_last_q": 7842.57,
+        "wape_last_q_pct": 21.55,
+        "mae_seasonal_naive": 9810.89,
+        "wape_seasonal_naive_pct": 26.95,
+        "mae_orig_benchmark": 13272.32,
+        "wape_orig_benchmark_pct": 36.46
+      },
+      {
+        "quarter_start": "2024-04-01",
+        "n_territories": 50,
+        "mae_last_q": 9127.7,
+        "wape_last_q_pct": 25.48,
+        "mae_seasonal_naive": 9290.1,
+        "wape_seasonal_naive_pct": 25.94,
+        "mae_orig_benchmark": 12811.22,
+        "wape_orig_benchmark_pct": 35.77
+      },
+      {
+        "quarter_start": "2024-07-01",
+        "n_territories": 50,
+        "mae_last_q": 5857.03,
+        "wape_last_q_pct": 17.71,
+        "mae_seasonal_naive": 6502.33,
+        "wape_seasonal_naive_pct": 19.66,
+        "mae_orig_benchmark": 9299.68,
+        "wape_orig_benchmark_pct": 28.12
+      },
+      {
+        "quarter_start": "2024-10-01",
+        "n_territories": 50,
+        "mae_last_q": 7511.9,
+        "wape_last_q_pct": 20.86,
+        "mae_seasonal_naive": 6904.31,
+        "wape_seasonal_naive_pct": 19.18,
+        "mae_orig_benchmark": 8196.67,
+        "wape_orig_benchmark_pct": 22.77
+      }
+    ],
+    "quota_method_comparison": [
+      {
+        "method": "original_benchmark_rescaled",
+        "n_territory_quarters": 400,
+        "mean_attainment_pct": 75.99,
+        "std_attainment_pct": 53.25,
+        "regional_mean_gap_pct": 49.06,
+        "achievement_rate_pct": 34.2,
+        "median_required_growth_pct": 6.33
+      },
+      {
+        "method": "proportional_historical",
+        "n_territory_quarters": 360,
+        "mean_attainment_pct": 81.09,
+        "std_attainment_pct": 52.26,
+        "regional_mean_gap_pct": 32.36,
+        "achievement_rate_pct": 32.8,
+        "median_required_growth_pct": 6.13
+      },
+      {
+        "method": "proposed_40_30_20_10",
+        "n_territory_quarters": 400,
+        "mean_attainment_pct": 75.0,
+        "std_attainment_pct": 69.43,
+        "regional_mean_gap_pct": 52.74,
+        "achievement_rate_pct": 28.2,
+        "median_required_growth_pct": 22.48
+      }
+    ],
+    "note": "Forecast accuracy is evaluated separately from quota fairness. Applying alternative quotas to previously observed sales is a fixed-sales simulation."
+  },
+  "weight_sensitivity": [
+    {
+      "preset": "proposed_default",
+      "weights": {
+        "historical_sales": 0.4,
+        "market_potential": 0.3,
+        "growth_opportunity": 0.2,
+        "capacity": 0.1
+      },
+      "reconciled": true,
+      "std_attainment_pct": 63.64,
+      "regional_mean_gap_pct": 55.48,
+      "median_required_growth_pct": 21.48
+    },
+    {
+      "preset": "no_growth_gap",
+      "weights": {
+        "historical_sales": 0.5,
+        "market_potential": 0.375,
+        "growth_opportunity": 0.0,
+        "capacity": 0.125
+      },
+      "reconciled": true,
+      "std_attainment_pct": 53.35,
+      "regional_mean_gap_pct": 53.32,
+      "median_required_growth_pct": 16.9
+    },
+    {
+      "preset": "historical_heavy",
+      "weights": {
+        "historical_sales": 0.7,
+        "market_potential": 0.15,
+        "growth_opportunity": 0.1,
+        "capacity": 0.05
+      },
+      "reconciled": true,
+      "std_attainment_pct": 49.22,
+      "regional_mean_gap_pct": 54.52,
+      "median_required_growth_pct": 9.64
+    },
+    {
+      "preset": "equal_weight",
+      "weights": {
+        "historical_sales": 0.25,
+        "market_potential": 0.25,
+        "growth_opportunity": 0.25,
+        "capacity": 0.25
+      },
+      "reconciled": true,
+      "std_attainment_pct": 74.07,
+      "regional_mean_gap_pct": 62.17,
+      "median_required_growth_pct": 26.61
+    },
+    {
+      "preset": "potential_heavy",
+      "weights": {
+        "historical_sales": 0.2,
+        "market_potential": 0.5,
+        "growth_opportunity": 0.2,
+        "capacity": 0.1
+      },
+      "reconciled": true,
+      "std_attainment_pct": 82.73,
+      "regional_mean_gap_pct": 67.05,
+      "median_required_growth_pct": 26.44
+    }
+  ]
+}
