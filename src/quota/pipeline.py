@@ -2,7 +2,7 @@
 
 Usage:
     python -m src.quota.pipeline
-    python -m src.quota.pipeline --mode sfe_v1 --bayes-mode smoke
+    python -m src.quota.pipeline --mode auto --bayes-mode full
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from .features import build_point_in_time_features
 def run_pipeline(
     mode: str = "auto",
     sfe_v1_dir: Path = PROJECT1_SFE_V1_DIR,
-    bayes_mode: str = "smoke",
+    bayes_mode: str = "full",
     seed: int = 42,
     reports_dir: Path = REPORTS_DIR,
     exports_dir: Path = EXPORTS_DIR,
@@ -163,7 +163,7 @@ def run_pipeline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Project 2 quota, Bayesian & fairness pipeline.")
     parser.add_argument("--mode", choices=["auto", "sfe_v1", "synthetic"], default="auto")
-    parser.add_argument("--bayes-mode", choices=["smoke", "full"], default="smoke")
+    parser.add_argument("--bayes-mode", choices=["smoke", "full"], default="full")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 

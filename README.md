@@ -30,7 +30,12 @@ flowchart LR
     FAIR --> API
     BT --> API
     AST --> API
-    API --> UI["src/app/dashboard.py (Streamlit 6 Tabs)"]
+    ALLOC --> PLAN["src/app/planning.py"]
+    BAYES --> PLAN
+    FAIR --> PLAN
+    BT --> PLAN
+    PLAN --> UI["QuotaPlan · Streamlit workspace"]
+    AST --> UI
 ```
 
 ---
@@ -38,27 +43,45 @@ flowchart LR
 ## Quick Start
 
 ```bash
-cd SDR_Quota_Setting_Bayesian_Model
+cd SDR-Quota-Setting-Bayesian-Model
 
 # 1. Setup virtual environment
-python3 -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/pip install --upgrade pip
 .venv/bin/pip install -r requirements.txt
 
 # 2. One-command pipeline (imports Project 1 sfe_v1 automatically when present)
-.venv/bin/python -m src.quota.pipeline --mode sfe_v1 --bayes-mode smoke --seed 42
+.venv/bin/python -m src.quota.pipeline --mode auto --bayes-mode full --seed 42
 
-# 3. Run acceptance & integration tests (11 tests)
+# 3. Run acceptance & integration tests
 .venv/bin/pytest -v
 
 # 4. Launch FastAPI backend (http://127.0.0.1:8000/docs)
 .venv/bin/uvicorn src.api.main:app --reload --port 8000
 
-# 5. Launch Streamlit dashboard (http://localhost:8501)
+# 5. Launch Streamlit dashboard in a separate terminal (http://localhost:8501)
 .venv/bin/streamlit run src/app/dashboard.py
 ```
 
 ---
+
+## QuotaPlan workspace
+
+Run the Streamlit command above from the project root. The dashboard uses the Python planning modules directly and works independently of the API. The workspace requires Streamlit 1.52.2 or later. Figtree and Lucide assets and their licenses are in `src/app/assets`.
+
+- In **Allocation**, enter the national goal, select a preset or adjust the weights to 100%, then choose **Apply plan**. The current session uses that plan across the dashboard, analytics, forecast probabilities, fairness and assistant. Changing the quarter restores its historical goal.
+- In **Analytics**, filter by region and attainment, select a territory to inspect it, or export the matching rows. Near target covers 80% to under 100% attainment. The overview groups Northwest, West and Southwest as Western and Northeast and Southeast as Eastern.
+- **Forecasts** reads cached full-model draws for the selected quarter. If none exist, **Run forecast** starts sampling. Treat results with a convergence warning as preliminary.
+- **Backtesting** compares the default methods across historical quarters. The sensitivity table uses the selected quarter and goal.
+- **Data quality** switches datasets and validates CSV/XLSX uploads. The preview leaves the active dataset unchanged.
+
+## Forecast diagnostics
+
+The model integrates the Gaussian region and territory intercepts out of the sampling likelihood. It restores their joint conditional draws for each posterior sample before forecasting. This preserves the nested log-sales model and its priors.
+
+The pipeline, dashboard and API default to `full` with four chains, 1,500 tuning steps and 2,000 retained draws per chain. The optional `smoke` mode uses four shorter chains. The diagnostic gate checks the coefficients, scales, regional and territory effects, and forecast log means. It requires maximum rank-normalized R-hat below 1.01, minimum bulk and tail effective sample sizes of at least 400, and zero divergences or tree-depth limit hits. The checks use unrounded values.
+
+The local forecast cache includes the model version, sampler settings, training values, geography and quarter-specific planning inputs. Changing a quota reuses the same draws and recalculates success probabilities. To recreate the committed reports, use `--mode synthetic --bayes-mode full --seed 42` with Python 3.12.
 
 ## Example API Requests
 
@@ -103,6 +126,8 @@ curl -X POST http://127.0.0.1:8000/insights \
 
 ---
 
-## Short Interview Walkthrough (One Decision & Trade-off)
+## Earlier Project 1 integration example
+
+The [historical Project 1 report](reports/project1_historical_report.md) describes a separate synthetic dataset and a previous sampler. The [current report](reports/business_report.md) uses the standalone panel.
 
 > *"When I integrated Project 1's `sfe_v1` dataset into the `40/30/20/10` target allocator and ran an 8-quarter rolling-origin backtest, I discovered the proposed weights **increased** attainment dispersion (`69.4%` vs `53.3%` for the rescaled original benchmark) and flagged `10` territories as `REVIEW_LOW_PROB`. Tracing the cause showed Project 1's `10` zero-rep territories had zero sales but positive `market_potential` and `opportunity_gap` — so mixing in potential without gating on capacity assigned unattainable quotas. Dropping `growth_opportunity` (`no_growth_gap`) cut dispersion from `63.6%` to `53.4%`, and our territory-clustered OLS confirmed the effect was driven by `lag_1_sales` (`p_FDR = 0.006`), not regional bias."*

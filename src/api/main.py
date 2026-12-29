@@ -49,7 +49,7 @@ app = FastAPI(
 
 class ForecastRequest(BaseModel):
     cutoff_quarter: str = Field("2024-10-01", examples=["2024-10-01"])
-    mode: str = Field("smoke", examples=["smoke"])
+    mode: str = Field("full", examples=["full", "smoke"])
     seed: int = 42
 
 
