@@ -4,6 +4,7 @@ import base64
 from io import BytesIO
 import json
 import math
+from pathlib import Path
 
 import pandas as pd
 
@@ -62,6 +63,13 @@ def build_plan(ds, quarter, weights, goal=None, fit=False):
     bench = compute_original_notebook_benchmark(features, total_goal=goal)
     plan, meta = allocate_weighted_goal(bench, total_goal=goal, weights=weights)
     draws, diagnostics = fit_hierarchical_bayesian_forecast(t, tp, quarter, mode="full", cache_only=not fit)
+    if not fit and not draws and ds.source_mode == "standalone_synthetic":
+        # Ship only the default synthetic forecast. The model's cache key checks
+        # the inputs, quarter, model version, sampling settings and seed.
+        draws, diagnostics = fit_hierarchical_bayesian_forecast(
+            t, tp, quarter, mode="full", cache_only=True,
+            cache_dir=Path(__file__).resolve().parent / "demo",
+        )
     if draws:
         summaries = [summarize_predictive_draws(draws.get(row.territory_id, []), row.target_proposed)
                      for row in plan.itertuples()]

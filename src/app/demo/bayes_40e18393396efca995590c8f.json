@@ -1,0 +1,22 @@
+{
+  "status": "OK",
+  "chains": 4,
+  "parameters_checked": 114,
+  "max_rhat": 1.00141,
+  "min_ess_bulk": 4769.9,
+  "min_ess_tail": 2766.3,
+  "divergences": 0,
+  "max_treedepth_hits": 0,
+  "stable": true,
+  "model": "hierarchical_pymc_log1p_normal",
+  "model_version": "gaussian-marginal-v1",
+  "mode": "full",
+  "seed": 42,
+  "cutoff_quarter": "2024-10-01",
+  "n_train_rows": 750,
+  "n_posterior_draws": 8000,
+  "tune_per_chain": 1500,
+  "draws_per_chain": 2000,
+  "target_accept": 0.97,
+  "cache_hit": false
+}
