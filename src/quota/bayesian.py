@@ -72,6 +72,18 @@ SAMPLING = {
 BETA_NAMES = ("mu_global", "beta_pot", "beta_cap", "beta_sin", "beta_cos")
 
 
+def _prepare_panel(territories, territory_period):
+    df = territory_period.merge(territories[["territory_id", "region"]], on="territory_id", how="left")
+    df["_q_dt"] = pd.to_datetime(df["quarter_start"])
+    df = df.sort_values(["territory_id", "_q_dt"]).reset_index(drop=True)
+    return df
+
+
+def forecast_key(territories, territory_period, quarter, mode="full", seed=42):
+    """Identify an offline forecast with the same key as a live fit."""
+    return _cache_key(_prepare_panel(territories, territory_period), territories, quarter, mode, seed)
+
+
 def _cache_key(df, territories, cutoff_quarter, mode, seed):
     """Key on model inputs only. Holdout sales and future rows never enter the fit."""
     cut = pd.Timestamp(cutoff_quarter)
@@ -179,9 +191,7 @@ def fit_hierarchical_bayesian_forecast(
     Never invents probabilities if PyMC is unavailable or fails.
     """
     cut_ts = pd.Timestamp(cutoff_quarter)
-    df = territory_period.merge(territories[["territory_id", "region"]], on="territory_id", how="left")
-    df["_q_dt"] = pd.to_datetime(df["quarter_start"])
-    df = df.sort_values(["territory_id", "_q_dt"]).reset_index(drop=True)
+    df = _prepare_panel(territories, territory_period)
 
     train = df[df["_q_dt"] < cut_ts].copy()
     if train.empty:

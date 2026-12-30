@@ -421,6 +421,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   }
 
   function forecasts(){
+    if(d.demoMode && !diag.n_posterior_draws) return section('Bayesian forecast',note('There is no saved forecast for this quarter.'))+territories()
     if(!diag.n_posterior_draws) return section('Bayesian forecast',note(esc(diag.reason||'No saved forecast for '+quarter(d.quarter)+'. Run the model to calculate intervals and quota probabilities. This can take several minutes.'))+
       '<button class="primary" data-act="fit">Run forecast</button>')+territories()
     return kpis(metric('Posterior draws',fmt(diag.n_posterior_draws),(diag.bundled_demo?'Saved demo':diag.mode)+' · '+diag.chains+' chains · '+diag.n_train_rows+' rows','chart-line'),
@@ -452,9 +453,9 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
     const preview=d.preview
     return kpis(metric('Territories',d.rows.length,source,'map'),metric('Territory quarters',fmt(sum(d.coverage,'rows')),d.quarters.length+' quarters','calendar-days'),
       metric('Unassigned targets',pct(d.missing),'In the input data','target'))+
-      section('Data source',`<div class="row wrap">${selected('source',[['auto','Automatic'],['synthetic','Standalone synthetic'],['sfe_v1','Project 1 · sfe_v1']],d.mode)}
+      section('Data source',(d.demoMode ? note('The public demo uses synthetic data and saved Bayesian forecasts for each quarter.') : `<div class="row wrap">${selected('source',[['auto','Automatic'],['synthetic','Standalone synthetic'],['sfe_v1','Project 1 · sfe_v1']],d.mode)}
       <button class="primary" data-act="source">Load source</button></div>`+
-      note('This simulation uses pseudonymous territories and synthetic sales. Automatic mode uses the Project 1 export when available. Changing source resets the plan.')+
+      note('This simulation uses pseudonymous territories and synthetic sales. Automatic mode uses the Project 1 export when available. Changing source resets the plan.'))+
       `<details><summary>Source manifest</summary><pre>${esc(JSON.stringify(d.manifest,null,2))}</pre></details>`)+
       section('Validate a file',note('Preview a CSV or Excel file with territory, quarter and sales columns. Validation leaves your plan unchanged.')+
       `<form id="upload" class="row wrap"><input id="file" aria-label="Territory file" type="file" accept=".csv,.xlsx" required><button class="primary">${icon('upload',16)}Validate file</button></form>`+

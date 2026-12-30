@@ -79,9 +79,15 @@ Run the Streamlit command above from the project root. The dashboard uses the Py
 - Use **Dark mode** in the header (the moon icon on phones) to switch themes. Your browser remembers the choice. The star saves a page in **Starred** on this browser.
 - In **Allocation**, enter the national goal, select a preset or adjust the weights to 100%, then choose **Apply plan**. The current session uses that plan across the dashboard, analytics, forecast probabilities, fairness and assistant. Changing the quarter restores its historical goal.
 - In **Territories** (Analytics), filter by region and attainment, select a territory to inspect it, or export the matching rows. Near target covers 80% to under 100% attainment. The overview groups Northwest, West and Southwest as Western and Northeast and Southeast as Eastern.
-- **Forecasts** uses a saved full-model run for the default synthetic Q4 2024 demo. The model checks that the inputs and settings match before loading it. Other quarters use locally cached draws when available. If none exist, **Run forecast** starts sampling. Treat results with a convergence warning as preliminary.
+- **Forecasts** shows saved results for the selected quarter in the public demo. In the full local installation, **Run forecast** starts sampling for quarters without cached draws. Treat results with a convergence warning as preliminary.
 - **Backtesting** compares the default methods across historical quarters. The sensitivity table uses the selected quarter and goal.
-- **Data quality** switches datasets and validates CSV/XLSX uploads. The preview leaves the active dataset unchanged.
+- **Data quality** validates CSV/XLSX uploads. The preview leaves the active dataset unchanged. The full local installation also supports switching datasets.
+
+### How the live demo stays responsive
+
+Streamlit Community Cloud uses `src/app/requirements.txt` on Python 3.14. This installation serves precomputed reports for the synthetic panel. Opening the dashboard and switching between default quarterly reports require no model fitting, backtesting, or regression analysis. Custom quota changes still recalculate allocations, probabilities, and fairness using the matching quarter's predictive samples. Only the public reports are shared between sessions.
+
+To preview the same behavior locally with the full installation, run `QUOTAPLAN_DEMO=1 .venv/bin/streamlit run src/app/dashboard.py`. To refresh the bundled reports, run `.venv/bin/python -m src.app.demo` in the full environment, then run the tests. The builder reuses the existing Q4 2024 forecast, fits missing historical quarters locally, and verifies that every saved predictive value is preserved to the cent. Commit the updated files in `src/app/demo/` together. The full local installation uses the root `requirements.txt`.
 
 ## Forecast diagnostics
 

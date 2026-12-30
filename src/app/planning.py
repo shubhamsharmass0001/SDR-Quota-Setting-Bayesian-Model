@@ -53,7 +53,7 @@ def load_panel(mode):
     }
 
 
-def build_plan(ds, quarter, weights, goal=None, fit=False):
+def build_plan(ds, quarter, weights, goal=None, fit=False, *, saved_forecast=None):
     t, tp = ds.territories, ds.territory_period
     features = build_point_in_time_features(t, tp, quarter)
     default = derive_historical_goal(features)
@@ -63,7 +63,13 @@ def build_plan(ds, quarter, weights, goal=None, fit=False):
     bench = compute_original_notebook_benchmark(features, total_goal=goal)
     plan, meta = allocate_weighted_goal(bench, total_goal=goal, weights=weights)
     draws = {}
-    if not fit and ds.source_mode == "standalone_synthetic" and quarter == "2024-10-01":
+    if saved_forecast is not None:
+        if fit or ds.source_mode != "standalone_synthetic":
+            raise ValueError("Saved demo results are only for the synthetic panel.")
+        draws, diagnostics = saved_forecast
+        if diagnostics["cutoff_quarter"] != quarter or not draws:
+            raise ValueError("The saved forecast does not match this quarter.")
+    elif not fit and ds.source_mode == "standalone_synthetic" and quarter == "2024-10-01":
         # Use the reproducible demo fit on every host. Its key must match the
         # model inputs, quarter, model version, sampling settings and seed.
         draws, diagnostics = fit_hierarchical_bayesian_forecast(
