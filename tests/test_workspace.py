@@ -32,3 +32,23 @@ def test_validation_preview_with_alias_columns():
     result = validate_preview({"name": "sales.csv", "file": base64.b64encode(contents).decode()})
     assert result["summary"]["accepted_rows"] == 1
     assert "Duplicate" in result["rejected"][0]["_reject_reason"]
+
+
+def test_demo_uses_verified_draws_for_matching_inputs_only(monkeypatch, tmp_path):
+    from src.quota.bayesian import fit_hierarchical_bayesian_forecast
+
+    def isolated_cache(*args, **kwargs):
+        assert kwargs["cache_only"]
+        kwargs.setdefault("cache_dir", tmp_path)
+        return fit_hierarchical_bayesian_forecast(*args, **kwargs)
+
+    monkeypatch.setattr("src.app.planning.fit_hierarchical_bayesian_forecast", isolated_cache)
+    ds = generate_synthetic_panel()
+    _, plan = build_plan(ds, "2024-10-01", WEIGHT_PRESETS["equal_weight"])
+    assert plan["diagnostics"]["bundled_demo"]
+    assert plan["diagnostics"]["stable"]
+    assert all(0 <= r["prob_achieve"] <= 1 for r in plan["rows"])
+
+    ds.territory_period.loc[0, "sales"] += 100
+    _, changed = build_plan(ds, "2024-10-01", WEIGHT_PRESETS["equal_weight"])
+    assert changed["diagnostics"]["status"] == "NOT_RUN"

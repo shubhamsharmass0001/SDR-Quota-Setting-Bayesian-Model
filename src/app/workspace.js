@@ -423,7 +423,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   function forecasts(){
     if(!diag.n_posterior_draws) return section('Bayesian forecast',note(esc(diag.reason||'No saved forecast for '+quarter(d.quarter)+'. Run the model to calculate intervals and quota probabilities. This can take several minutes.'))+
       '<button class="primary" data-act="fit">Run forecast</button>')+territories()
-    return kpis(metric('Posterior draws',fmt(diag.n_posterior_draws),diag.mode+' · '+diag.chains+' chains · '+diag.n_train_rows+' rows','chart-line'),
+    return kpis(metric('Posterior draws',fmt(diag.n_posterior_draws),(diag.bundled_demo?'Saved demo':diag.mode)+' · '+diag.chains+' chains · '+diag.n_train_rows+' rows','chart-line'),
       metric('Targets to review',alerts.length,'Below 25% or above 85% probability','flag'),
       metric('Max R-hat',diag.max_rhat??'—',diag.divergences+' divergences · min ESS '+Math.floor(Math.min(diag.min_ess_bulk,diag.min_ess_tail)),'radio'))+
       (!diag.stable?'<div class="warning">'+icon('circle-alert')+'The model has a convergence warning. Treat these forecasts and review flags as preliminary.</div>':'')+territories()
