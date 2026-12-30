@@ -1,11 +1,12 @@
 """QuotaPlan — run with streamlit run src/app/dashboard.py."""
 
 import base64
-from importlib.util import find_spec
 import json
 import os
+from importlib.util import find_spec
 from pathlib import Path
 import sys
+from urllib.parse import urlsplit
 
 import streamlit as st
 
@@ -15,9 +16,15 @@ if str(APP.parents[1]) not in sys.path:
 
 from src.app import demo
 
-# The lean Cloud environment has no sampler. Never allow a browser event to
-# launch a model fit there, even if the event didn't come from our UI.
-DEMO_MODE = os.getenv("QUOTAPLAN_DEMO") == "1" or find_spec("pymc") is None
+# Community Cloud mounts the checkout under /mount/src. During a rolling
+# deployment the previous environment can still contain the sampler.
+hostname = urlsplit(st.context.url or "").hostname or ""
+DEMO_MODE = (
+    Path("/mount/src") in APP.parents
+    or hostname.endswith(".streamlit.app")
+    or os.getenv("QUOTAPLAN_DEMO") == "1"
+    or find_spec("pymc") is None
+)
 
 st.set_page_config(page_title="QuotaPlan · Sales planning", page_icon="📊", layout="wide")
 assets = APP / "assets"
