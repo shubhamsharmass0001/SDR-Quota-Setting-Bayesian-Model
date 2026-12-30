@@ -2,11 +2,11 @@
 
 **Reproducible Territory-Level Quota Allocation, Hierarchical PyMC Forecasting & Statistical Fairness Testing — Integrated with Project 1 (`sfe_v1`)**
 
-**[Open the live QuotaPlan dashboard ↗](https://quotaplan-sdr-ss.streamlit.app/)**
+**[Open the interactive dashboard ↗](https://shubhamsharmass0001.github.io/SDR-Quota-Setting-Bayesian-Model/)** · [Full Streamlit app](https://quotaplan-sdr-ss.streamlit.app/)
 
 Explore sales and quota attainment across 50 synthetic territories. Expand a region to see how its quota was calculated, or open **Quota planning** to try different weights.
 
-[![QuotaPlan sales report for Q4 2024 showing sales, regional attainment, and Southeast quota components](docs/quotaplan-dashboard.png)](https://quotaplan-sdr-ss.streamlit.app/)
+[![QuotaPlan sales report for Q4 2024 showing sales, regional attainment, and Southeast quota components](docs/quotaplan-dashboard.png)](https://shubhamsharmass0001.github.io/SDR-Quota-Setting-Bayesian-Model/)
 
 > **Attribution & Disclaimer:** Extends [`AKapett/SDR_Quota_Setting_Bayesian_Model`](https://github.com/AKapett/SDR_Quota_Setting_Bayesian_Model) while preserving the original notebook ([`SDR  Quota Forecasting & Rep Bayesian.ipynb`](SDR%20%20Quota%20Forecasting%20%26%20Rep%20Bayesian.ipynb)) and [Tableau Public Story](https://public.tableau.com/views/SDRQuarterlyIntelligence-Performance-Trends/Story1?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link). Original Kaggle source: [Salesforce Sales Quota Data](https://www.kaggle.com/datasets/rahuldhanola/salesforce-sales-quota-data).  
 > All bundled/integrated runs use **100% synthetic data** and pseudonymous IDs (`T001..T050`). This is an independent portfolio simulation, not an internal company framework.
@@ -82,6 +82,12 @@ Run the Streamlit command above from the project root. The dashboard uses the Py
 - **Forecasts** shows saved results for the selected quarter in the public demo. In the full local installation, **Run forecast** starts sampling for quarters without cached draws. Treat results with a convergence warning as preliminary.
 - **Backtesting** compares the default methods across historical quarters. The sensitivity table uses the selected quarter and goal.
 - **Data quality** validates CSV/XLSX uploads. The preview leaves the active dataset unchanged. The full local installation also supports switching datasets.
+
+### Browser demo
+
+The GitHub Pages link opens the latest report directly in the browser. It includes all 15 quarters, five allocation presets, the five built-in assistant questions, and CSV exports. Use Streamlit for custom weights and goals, free-text questions, and file validation.
+
+To refresh the static site from the project root, run `.venv/bin/python -m src.app.build_pages` using the full environment. Publish the contents of `.cache/pages/` on the `gh-pages` branch. The builder uses the bundled synthetic reports only.
 
 ### How the live demo stays responsive
 

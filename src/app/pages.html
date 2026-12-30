@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuotaPlan · Sales planning</title>
+<meta name="description" content="Explore territory sales, Bayesian forecasts, quota plans and fairness across 15 quarters of synthetic sales data.">
+<link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Figtree;font-style:normal;font-weight:300 900;font-display:swap;src:url(figtree.woff2) format('woff2')}
+body{margin:0;background:#ded8d8}
+a{color:var(--tone)}
+/*STYLE*/
+</style>
+</head>
+<body>
+<div id="quota"><noscript>Enable JavaScript to explore the dashboard.</noscript></div>
+<script type="module">
+/*WORKSPACE*/
+const info=/*INFO*/
+const first=/*FIRST*/
+let plan=first, presetName='proposed_default'
+function show(page='Dashboard',answer=null,error=null){
+  workspace({parentElement:document,data:{...info,...plan,page,answer,error},setTriggerValue:change})
+}
+async function change(_,req){
+  try {
+    if(req.kind==='ask') return show(req.page,plan.answers[req.question])
+    const q=req.quarter||plan.quarter
+    const name=req.preset||presetName
+    if(!info.quarters.slice(1).includes(q)||!Object.hasOwn(info.presets,name)) throw Error()
+    if(q===first.quarter && name==='proposed_default') plan=first
+    else {
+      const res=await fetch('reports/'+q+'-'+name+'.json')
+      if(!res.ok) throw Error()
+      plan=await res.json()
+    }
+    presetName=name
+    show(req.page)
+  }catch{
+    show(req.page,null,'The selected report could not load. Check your connection and try again.')
+  }
+}
+show()
+</script>
+</body>
+</html>

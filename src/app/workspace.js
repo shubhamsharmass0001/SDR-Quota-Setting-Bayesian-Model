@@ -407,6 +407,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   }
 
   const fields = ['historical_sales','market_potential','growth_opportunity','capacity']
+  const fullApp = '<a href="https://quotaplan-sdr-ss.streamlit.app/" target="_blank" rel="noopener">Open the full Streamlit app ↗</a>'
   function allocation(){
     const form=`<form id="allocate"><div class="halves">
       <label>National quota (USD)<input type="number" min="0.01" step="0.01" id="goal" value="${d.goal}" required></label>
@@ -415,7 +416,11 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       <input type="range" min="0" max="100" step=".5" id="${k}" value="${d.weights[k]*100}"></label>`).join('')}</div>
       <div class="row wrap"><span id="sum">Total weight · 100%</span><div class="actions">
       <button type="button" class="outline" data-act="defaults">Reset</button><button class="primary" id="apply">Apply plan</button></div></div></form>`
-    return section('Allocation simulator',form,icon('sliders-horizontal',21))+
+    const savedForm = d.staticDemo && `<div class="row wrap"><b>Weight preset</b>
+      ${selected('scenario',Object.keys(d.presets).map(k=>[k,label(k).replaceAll('_',' ')]),preset)}</div>
+      <div class="weights">${fields.map(k=>`<div class="row">${label(k)}<b>${pct(d.weights[k]*100,1)}</b></div>`).join('')}</div>
+      ${note('Compare five saved plans at the same national quota. For custom amounts and weights, use Streamlit.')} ${fullApp}`
+    return section('Allocation simulator',savedForm||form,icon('sliders-horizontal',21))+
       kpis(metric('National quota',money(d.goal,2),'Current plan','target'),metric('Allocated',money(d.allocation.post_round_total,2),d.allocation.reconciled?'Reconciled to the cent':'Check totals','circle-check'),
       metric('Eligible territories',d.allocation.eligible_territories,'Across '+regions.length+' regions','map-pin'))+territories()
   }
@@ -457,20 +462,20 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       <button class="primary" data-act="source">Load source</button></div>`+
       note('This simulation uses pseudonymous territories and synthetic sales. Automatic mode uses the Project 1 export when available. Changing source resets the plan.'))+
       `<details><summary>Source manifest</summary><pre>${esc(JSON.stringify(d.manifest,null,2))}</pre></details>`)+
-      section('Validate a file',note('Preview a CSV or Excel file with territory, quarter and sales columns. Validation leaves your plan unchanged.')+
+      (d.staticDemo?section('Validate a file',note('CSV and Excel validation is available in Streamlit.')+fullApp):section('Validate a file',note('Preview a CSV or Excel file with territory, quarter and sales columns. Validation leaves your plan unchanged.')+
       `<form id="upload" class="row wrap"><input id="file" aria-label="Territory file" type="file" accept=".csv,.xlsx" required><button class="primary">${icon('upload',16)}Validate file</button></form>`+
       (preview?note(esc(preview.name)+' · '+preview.summary.accepted_rows+' accepted · '+preview.summary.rejected_rows+' rejected')+
       `<details><summary>Column mapping</summary><pre>${esc(JSON.stringify(preview.mapping,null,2))}</pre></details>`+
-      (preview.rejected.length?'<button class="outline" data-act="rejects">Download rejected rows</button>'+table(preview.rejected.slice(0,10)):''):''))
+      (preview.rejected.length?'<button class="outline" data-act="rejects">Download rejected rows</button>'+table(preview.rejected.slice(0,10)):''):'')))
       +section('Sales reconciliation',table(d.coverage,[['Quarter','quarter_start',quarter],['Rows','rows'],['Territories','territories'],['Sales','sales',dollars],['Assigned targets','assigned',dollars]]))
   }
 
-  const questions=['Which territories have the hardest targets?', 'Which regions miss targets?', 'How is previous sales volume associated with attainment?', 'What changes if market potential gets 40% weight?', 'Which targets warrant review?']
+  const questions=d.questions||['Which territories have the hardest targets?', 'Which regions miss targets?', 'How is previous sales volume associated with attainment?', 'What changes if market potential gets 40% weight?', 'Which targets warrant review?']
   function assistant(){
     const a=d.answer
-    return section('Planning assistant',note('Choose a question or ask about the active plan. Answers use the project’s calculation rules.')+
-      `<div class="questions">${questions.map((q,i)=>`<button class="outline" data-question="${i}">${esc(q)}</button>`).join('')}</div>
-      <form class="actions" id="ask"><input id="question" aria-label="Question" placeholder="Ask about quotas or attainment" required><button class="primary">${icon('send',17)}Ask</button></form>`,icon('sparkles',22))+
+    return section('Planning assistant',note(d.staticDemo?'Choose a question to explore this plan.':'Choose a question or ask about the active plan. Answers use the project’s calculation rules.')+
+      `<div class="questions">${questions.map((q,i)=>`<button class="outline" data-question="${i}">${esc(q)}</button>`).join('')}</div>`+
+      (d.staticDemo?fullApp:`<form class="actions" id="ask"><input id="question" aria-label="Question" placeholder="Ask about quotas or attainment" required><button class="primary">${icon('send',17)}Ask</button></form>`),icon('sparkles',22))+
       (a?section(esc(a.question),note(esc(a.answer.replace(/[\x60*]/g,'').replaceAll('_',' ')))+(['hardest_targets','review_flags'].includes(a.intent)?caveat:'')+(a.evidence?.length?table(a.evidence):'')):'')
   }
   function settings(){
@@ -598,6 +603,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   }
   root.onchange=e=>{
     const {id,value}=e.target
+    if(id==='scenario') submit('scenario',{preset:value})
     if(id==='quarter') submit('quarter',{quarter:value})
     if(id==='period'){
       ui.period=value
