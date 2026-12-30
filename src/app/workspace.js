@@ -13,8 +13,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   const label = key => key.replaceAll('_',' ').replace(/^\w/, c=>c.toUpperCase())
   const sum = (rows,k) => rows.reduce((s,r)=>s+(r[k]||0),0)
   const delta = (v,old) => old ? (v/old-1)*100 : null
-  const colors = ['#7b4ced','#da6906','#efbb40']
-  const shades = ['#7847ed','#b79bf8','#d8cafa']
+  const colors = ['var(--accent)','var(--secondary)','var(--neutral)']
   const names = ['On target','Near target','Below 80%']
   const band = r => r.attainment_pct==null ? -1 : r.achieved ? 0 : r.attainment_pct>=80 ? 1 : 2
   const counts = names.map((_,i)=>d.rows.filter(r=>band(r)===i).length)
@@ -37,7 +36,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   const alerts = d.rows.filter(r=>r.review_flag.startsWith('REVIEW'))
   const custom = 'Custom'
   const preset = Object.keys(d.presets).find(k=>Object.keys(d.weights).every(f=>d.presets[k][f]===d.weights[f])) || custom
-  const ui = {page:pages.includes(d.page)?d.page:'Dashboard', period:'Quarterly', region:'All regions',
+  const ui = {page:pages.includes(d.page)?d.page:'Dashboard', region:'All regions', period:'Quarterly',
     status:'All', query:'', order:'Attainment', start:0, rank:0, dark:localStorage.getItem('quota-theme')==='dark'}
   const selected = (id,options,value,ico='',title='') => `<label class="select">${ico?icon(ico,16):''}<select aria-label="${esc(title||label(id))}" id="${id}">${options.map(opt=>{
     const [v,text]=Array.isArray(opt)?opt:[opt,opt]
@@ -46,41 +45,244 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   const section = (name,content,extra='',cls='') => `<section class="card ${cls}"><div class="row heading"><h2>${name}</h2>${extra}</div>${content}</section>`
   const legend = (name,color) => `<span class="legend"><i style="background:${color}"></i>${esc(name)}</span>`
   const note = text => `<p class="note">${text}</p>`
-  const dots = (value,suffix='%') => value==null?'':`<span class="delta ${value<0?'down':''}">${icon(value<0?'arrow-down':'arrow-up',14)}${value>0?'+':''}${fmt(value,1)}${suffix}</span>`
-  const metric = (name,value,foot,ico,change=null,suffix='%') => `<section class="card metric">
+  const metric = (name,value,foot,ico) => `<section class="card metric">
     <div class="row"><span>${name}</span>${icon(ico,22)}</div>
-    <div class="num"><strong>${value}</strong>${dots(change,suffix)}</div><small>${foot}</small></section>`
+    <div class="num"><strong>${value}</strong></div><small>${foot}</small></section>`
   const kpis = (...items)=>`<div class="thirds">${items.join('')}</div>`
-  const logo = `<svg width="35" height="35" viewBox="0 0 36 36" fill="#7b4ced"><path d="M18 1 26 10 18 17 10 10Z"/><path d="M8 12 16.7 20 16.7 34 1 18Z"/><path d="M28 12 19.3 20 19.3 34 35 18Z"/></svg>`
   const source = d.source==='standalone_synthetic'?'Synthetic data':'Project 1 · sfe_v1'
-
-  function sidebar() {
-    const link = p=>`<button data-page="${p}" class="navitem ${ui.page===p?'active':''}">${icon(nav[p])}${p}</button>`
-    return `<aside>
-      <button class="brand" data-page="Dashboard">${logo}QuotaPlan</button>
-      <nav>${pages.slice(0,6).map(link).join('')}<h3>Workspace</h3>${pages.slice(6,8).map(link).join('')}</nav>
-      <div class="spacer"></div>
-      <div class="source"><b>${icon('database',16)}${source}</b>
-      <p>${d.rows.length} territories across ${d.quarters.length} quarters</p>
-      <button data-page="Data quality">Manage data</button></div>
-      ${link('Settings')}</aside><button class="scrim" data-act="menu" aria-label="Close navigation"></button>`
+  const top = [...d.rows].sort((a,b)=>b.actual_sales-a.actual_sales)
+  const best = [...d.rows].sort((a,b)=>(b.attainment_pct??-1)-(a.attainment_pct??-1))[0]
+  const accent = 'var(--accent)'
+  const report = {expanded:ranking[1]?.region||ranking[0]?.region, start:0, compare:true,
+    list:'Sales', bars:'Attainment', metric:'Sales', descending:true}
+  const savedPages = key=>JSON.parse(localStorage.getItem(key)||'[]').filter(p=>pages.includes(p))
+  const favorites=savedPages('quota-starred')
+  const recent=savedPages('quota-recent')
+  const remember = (key,list)=>localStorage.setItem(key,JSON.stringify(list))
+  const ratio = (v,den)=>den?v*100/den:null
+  const place = (region)=>regions.indexOf(region)
+  const rIcon = region=>icon(['globe','compass','map','crosshair','map-pin','route'][place(region)%6]||'map',18)
+  // Small, consistent landscape badges distinguish synthetic regions and territories.
+  function badge(region){
+    const i=place(region)
+    return `<span class="landscape land-${i%6}" aria-hidden="true"><svg viewBox="0 0 40 40">
+      <circle cx="${i%2?14:27}" cy="14" r="6" fill="#fff6cc"/>
+      <path fill="var(--far)" d="M0 23 10 11 18 20 26 13 40 24V40H0Z"/>
+      <path fill="var(--near)" d="M0 17Q10 26 23 23L40 16V40H0Z"/>
+      <path fill="var(--water)" d="M0 24Q17 26 40 22V40H0Z"/>
+      <path fill="none" stroke="#fff" stroke-opacity=".62" d="M7 28h12m-3 3h12m-6-5h11"/>
+      <path fill="var(--near)" d="M0 29 10 34 19 36 40 27V40H0Z"/></svg></span>`
   }
-
-  function header() {
+  function sidebar(){
+    const link = (p,name=p,count='')=>`<button data-page="${p}" class="navitem ${ui.page===p?'active':''}" ${ui.page===p?'aria-current="page"':''}>${name}${count?`<em>${count}</em>`:''}</button>`
+    const shortcut=(p,ico)=>`<button class="round ${ui.page===p?'current':''}" data-page="${p}" aria-label="${p}" title="${p}">${icon(ico,22)}</button>`
+    return `<aside><div class="rail"><button data-page="Dashboard" class="logo" aria-label="QuotaPlan home">Q</button>
+      ${shortcut('Analytics','chart-no-axes-combined') }${shortcut('Dashboard','blocks') }${shortcut('Forecasts','file-text') }${shortcut('Allocation','command') }${shortcut('Fairness','chart-pie')}
+      <div class="spacer"></div>${shortcut('Assistant','message-circle') }${shortcut('Settings','settings') }</div>
+      <div class="tree"><button class="brand" data-act="workspace">QuotaPlan ${icon('chevron-down',16)}</button>
+      <nav><button data-act="starred" class="quick">${icon('star',16)}Starred</button>
+      <button data-act="recent" class="quick">${icon('history',16)}Recent</button>
+      ${link('Analytics','Territories')}${link('Allocation','Quota planning')}
+      <details open><summary>Dashboard ${icon('chevron-down',16)}</summary>
+        <div class="branch">${link('Dashboard','Sales report')}
+        <details open><summary>Regions ${icon('chevron-down',16)}</summary>
+        <div class="branch">${regions.map(r=>`<button class="navitem" data-region="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+        </details></div>
+      </details>
+      <details open><summary>Reports ${icon('chevron-down',16)}</summary><div class="branch">
+        ${link('Forecasts','Forecasts',alerts.length)}${link('Fairness') }${link('Backtesting')}
+      </div></details>
+      <details open><summary>Workspace ${icon('chevron-down',16)}</summary><div class="branch">
+        ${link('Data quality') }${link('Assistant') }${link('Settings')}
+      </div></details></nav>
+      <button class="quick dataset" data-page="Data quality">${icon('database',15)}${source}</button></div>
+    </aside><button class="scrim" data-act="menu" aria-label="Close navigation"></button>`
+  }
+  function themeButton(){
+    const name=ui.dark?'Light mode':'Dark mode'
+    return `<button class="theme-button" aria-label="Switch to ${name.toLowerCase()}" title="Switch to ${name.toLowerCase()}" data-act="theme">${icon(ui.dark?'sun':'moon',18)}<span>${name}</span></button>`
+  }
+  function header(){
     return `<header>
-      <div class="searchbox">${icon('search',18)}<input id="search" placeholder="Search" type="search" aria-label="Search pages, territories and regions" autocomplete="off"><div id="results" hidden></div></div>
-      <div class="tools">${button('theme',ui.dark?'moon':'sun','Toggle theme')}
-      ${button('alerts','bell','Review alerts','round alert'+(alerts.length?' marked':''))}
-      ${button('help','circle-help','Planning guide')}
-      <button class="profile" data-page="Settings"><span class="avatar">SP</span><span>Sales Planning<small>${source}</small></span>${icon('chevron-down',17)}</button></div>
-    </header>
-    <div class="mobile">${button(ui.page==='Dashboard'?'search':'home',ui.page==='Dashboard'?'search':'arrow-left',ui.page==='Dashboard'?'Search':'Dashboard')}<div class="mob-title"><h1>${ui.page}</h1><small>${source}</small></div>${button('menu','menu','Open navigation')}</div>`
+      ${button('menu','menu','Open navigation','round openMenu')}
+      <div class="searchbox">${icon('search',19)}<input id="search" placeholder="Try searching “forecasts”" type="search" aria-label="Search pages, territories and regions" autocomplete="off"><div id="results" hidden></div></div>
+      <div class="tools">${themeButton()}
+      <button class="profile" aria-label="Workspace menu" title="Workspace menu" data-act="workspace">${icon('menu',18)}${badge('West')}</button>
+      <button class="round add" data-page="Allocation" title="Create a quota plan" aria-label="Create a quota plan">${icon('plus',24)}</button></div>
+    </header>`
+  }
+  function starButton(){
+    const starred=favorites.includes(ui.page)
+    return button('star','star',starred?'Remove from starred':'Star this page','round'+(starred?' starred':''))
   }
   function toolbar(){
-    return `<div class="toolbar row"><h1>${ui.page}</h1><div class="actions">
-    ${selected('quarter',d.quarters.slice(1).reverse().map(q=>[q,quarter(q)]),d.quarter,'calendar-days','Target quarter')}
-    <button data-act="export" class="primary">${icon('download',16)}Export data</button></div></div>`
+    const home = ui.page==='Dashboard'
+    const title=home?'Sales report':ui.page
+    return `<div class="row report-tools"><div class="actions pins">
+      ${button('pick','plus','Choose a region')}
+      ${ranking.slice(0,3).map(r=>`<button class="chip" data-pick="${esc(r.region)}">${badge(r.region)}${esc(r.region)}</button>`).join('')}
+      <button class="all-regions" title="All territories" aria-label="All territories" data-page="Analytics"><span>Q</span></button>
+      </div><div class="actions">
+      ${button('alerts','bell','Review alerts','round'+(alerts.length?' marked':''))}
+      ${button('export','download','Export data')}
+      ${starButton()}
+      </div></div>
+      <div class="toolbar row"><h1>${title}</h1><div class="actions">
+      ${home?`<button class="switch" data-act="compare" role="switch" aria-checked="${report.compare}" title="Compare to prior quarter"><i></i>Compare</button>`:''}
+      ${selected('quarter',d.quarters.slice(1).reverse().map(q=>[q,quarter(q)]),d.quarter,'calendar-days','Target quarter')}
+      </div></div>`
   }
+  function change(value,unit='%'){
+    if(!report.compare||value==null) return ''
+    return `<span class="shift">${icon(value<0?'chevrons-down':'chevrons-up',15)}${fmt(Math.abs(value),1)}${unit}</span>`
+  }
+  function headline(){
+    const [whole,cents]=money(actual,2).split('.')
+    const lead=(label,r,value,style)=>`<button class="highlight ${style}" data-id="${esc(r.territory_id)}">
+      <span class="row">${label} ${style?icon('star',15):''}</span><strong>${value}</strong>
+      <span class="row"><span>${badge(r.region)}${esc(r.territory_id)}</span>${icon('chevron-right',16)}</span></button>`
+    const box=(label,value,action,sub,cls='')=>`<button class="tile ${cls}" ${action}>${label}<b>${value}</b>${sub||'<span>View</span>'}</button>`
+    return `<div class="summary">
+      <div class="headline"><h2><button data-act="history" title="View quarterly and yearly sales">Total sales ${icon('arrow-up-right',16)}</button></h2><div class="numbers"><strong>${whole}<span>.${cents}</span></strong>
+        ${change(delta(actual,previous))}${report.compare?`<span class="shift">${actual<previous?'−':'+'}${money(Math.abs(actual-previous))}</span>`:''}</div>
+        <small>${report.compare?`vs. ${money(previous,2)} &nbsp; ${quarter(d.quarters[latest-1])}`:`${quarter(d.quarter)} · ${d.rows.length} territories`}</small></div>
+      <div class="highlights">${lead('Top sales',top[0],money(top[0].actual_sales),'') }${lead('Best attainment',best,pct(best.attainment_pct),'inverse')}</div>
+      <div class="metrics">
+      ${box('Territories',d.rows.length,'data-page="Analytics"',`<span>${regions.length} regions</span>`)}
+      ${box('Quota',short(d.goal),'data-page="Allocation" title="National quota vs. prior default quota"',change(delta(d.goal,priorGoal)),'selected')}
+      ${box('Attainment',pct(attainment),'data-act="bands"',`<span>${counts[0]}/${total} hit</span>`)}
+      </div>
+    </div>`
+  }
+
+  function shares(){
+    const items=ranking.slice(0,3)
+    if(ranking.length>3) items.push({region:'Other',sales:sum(ranking.slice(3),'sales')})
+    return `<div class="share-row"><div class="shares">${items.map(({region,sales})=>`<button
+      ${region==='Other'?'data-act="pick"':`data-pick="${esc(region)}"`} title="${esc(region)} sales" style="flex-grow:${sales/actual||1}">
+      ${region==='Other'?'<span class="other">Q</span>':badge(region)}${money(sales)} <span>${pct(ratio(sales,actual),2)}</span></button>`).join('')}</div>
+      <button class="details" data-page="Analytics">Details</button></div>`
+  }
+  function picker(id,items,value){
+    return `<div class="picker">${esc(value)}${icon('list-filter',15)}<select id="${id}" aria-label="${id==='listBy'?'Rank regions by':'Bar chart metric'}">${items.map(v=>`<option ${v===value?'selected':''}>${v}</option>`).join('')}</select></div>`
+  }
+  const measure = (r,m)=>m==='Quota'?r.goal:m==='Attainment'?ratio(r.sales,r.goal):r.sales
+  const display = (v,m)=>m==='Attainment'?pct(v):money(v)
+  function regionList(){
+    const rows=[...ranking].sort((a,b)=>(measure(b,report.list)-measure(a,report.list))*(report.descending?1:-1))
+    return `<section class="block region-list"><div class="row">
+      <button data-act="sort" aria-label="Reverse region ranking" title="Reverse region ranking">${icon('align-left',20)}${icon(report.descending?'chevron-down':'chevron-up',15)}</button>
+      ${picker('listBy',['Sales','Quota'],report.list)}</div>
+      <div class="list-items">${rows.slice(0,4).map(r=>`<button class="region-item" data-pick="${esc(r.region)}">
+        <span class="sym sym${place(r.region)}">${rIcon(r.region)}</span><span>${esc(r.region)}</span>
+        <b>${money(measure(r,report.list))}</b><small>${pct(ratio(measure(r,report.list),report.list==='Sales'?actual:d.goal),0)}</small></button>`).join('')}</div>
+    </section>`
+  }
+  function regionBars(){
+    const rows=ranking.slice(0,5)
+    const metric=report.bars
+    const max=Math.max(1,...rows.map(r=>measure(r,metric)))
+    return `<section class="block region-bars"><div class="row">${icon('chart-no-axes-column',21)}
+      ${picker('barsBy',['Attainment','Sales','Quota'],metric)}</div>
+      <div class="columns">${rows.map(r=>`<button data-pick="${esc(r.region)}" title="${esc(r.region)} · ${display(measure(r,metric),metric)}"
+      style="height:${Math.max(24,measure(r,metric)/max*100)}%">${rIcon(r.region)}<span>${metric==='Attainment'?pct(measure(r,metric),0):short(measure(r,metric))}</span></button>`).join('')}</div>
+      <button class="bar-caption" data-act="pick"><small>${metric}</small>by region ${icon('chevron-down',15)}</button>
+    </section>`
+  }
+
+
+  function mix(){
+    const region=report.mixRegion||ranking[0].region
+    const rows=top.filter(r=>r.region===region)
+    const metrics={Sales:'actual_sales',Quota:'target'}
+    if(diag.n_posterior_draws) metrics.Forecast='forecast_median'
+    const key=metrics[report.metric]
+    const values=rows.map(r=>r[key]||0)
+    const peak=Math.max(1,...values)
+    const sales=sum(rows,'actual_sales'), goal=sum(rows,'target')
+    return `<section class="block mix">
+      <div class="row"><div class="mix-name">${rIcon(region)}<div><small>Territories</small>
+        <div class="picker">${esc(region)}${icon('chevron-down',14)}<select id="mixRegion" aria-label="Chart region">${regions.map(n=>`<option ${n===region?'selected':''}>${esc(n)}</option>`).join('')}</select></div></div></div>
+      <div class="segmented">${Object.keys(metrics).map(k=>`<button data-metric="${k}" aria-pressed="${report.metric===k}">${k}</button>`).join('')}</div></div>
+      <div class="mix-grid"><div class="red-summary"><span>${quarter(d.quarter)}</span><div>
+        <small>Sales</small><b>${money(sales)}</b><small>Quota</small><b>${money(goal)}</b><small>Attainment</small><b>${pct(ratio(sales,goal))}</b></div></div>
+        <div class="histogram">${[0,1,2,3].map(n=>`<span class="gridline" style="bottom:${n*30}%">${short(peak*n/3)}</span>`).join('')}
+        ${rows.map((r,i)=>`<button data-id="${esc(r.territory_id)}" title="${esc(r.territory_id)} · ${money(values[i],2)}" style="height:${values[i]/peak*90}%">
+          ${i%3===0?`<span>${short(values[i])}</span>`:''}<small>${esc(r.territory_id)}</small></button>`).join('')}</div>
+      </div></section>`
+  }
+
+  function trend(region){
+    const points=history.map(row=>row[region]||0)
+    const average=history.map(row=>regions.reduce((s,r)=>s+(row[r]||0),0)/regions.length)
+    const low=Math.min(...points,...average), high=Math.max(...points,...average)
+    const x=i=>i*500/(points.length-1)
+    const y=v=>63-(v-low)/(high-low||1)*56
+    const path=values=>values.map((v,i)=>`${x(i)},${y(v)}`).join(' ')
+    const first=quarter(history[0].quarter_start)
+    return `<div class="trend">
+      <div class="row"><b>Sales trend</b><button data-region="${esc(region)}" title="Open territory analytics">View details ${icon('arrow-up-right',16)}</button></div>
+      <div class="trend-key"><span>${first}</span><span>Regional average</span><span>${quarter(d.quarter)}</span></div>
+      <div class="trend-plot">
+        <svg viewBox="0 0 500 70" preserveAspectRatio="none" aria-label="${esc(region)} sales and mean sales per region">
+          <polyline points="${path(average)}" stroke="var(--secondary)" stroke-dasharray="3 3" fill="none" vector-effect="non-scaling-stroke"/>
+          <polyline points="${path(points)}" stroke="${accent}" stroke-width="1.75" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        </svg>
+        ${points.map((v,i)=>`<button data-quarter="${history[i].quarter_start}" style="left:${x(i)/5}%;top:${y(v)/.7}%" aria-label="${quarter(history[i].quarter_start)} sales ${money(v)}"><span>${quarter(history[i].quarter_start)} · ${money(v)}</span></button>`).join('')}
+      </div>
+      <div class="ribbon">${[.18,.54,.87].map((part,i)=>`<i style="left:${part*100}%">${icon(['trending-up','circle-check','target'][i],13)}</i>`).join('')}</div>
+    </div>`
+  }
+  function insight(r,rows){
+    const parts=fields.map((key,i)=>({
+      name:['History','Potential','Growth','Capacity'][i],symbol:['history','target','trending-up','users'][i],
+      amount:sum(rows,'share_'+key)*d.allocation.effective_weights[key]*d.goal
+    })).sort((a,b)=>b.amount-a.amount)
+    return `<div class="insight">
+      <div class="tags">
+        <button data-id="${esc(rows[0].territory_id)}">Top sales · ${esc(rows[0].territory_id)} ${icon('star',13)}</button>
+        <button data-region="${esc(r.region)}">${rows.length} territories ${icon('users',14)}</button>
+        <button data-focus="${esc(r.region)}">${rows.filter(item=>item.achieved).length} on target ${icon('target',14)}</button>
+      </div>
+      <div class="row split-title"><b>Quota breakdown</b><span title="Regional quota and share of the national plan"><span class="shift">${pct(ratio(r.goal,d.goal))} of plan</span><span class="shift">${money(r.goal)}</span></span></div>
+      <div class="pieces">${parts.map((p,i)=>`<button class="piece p${i}" data-page="Allocation" title="Edit allocation · ${p.name} ≈ ${money(p.amount)}">
+        <span>${icon(p.symbol,17)}${p.name}</span><strong>${pct(ratio(p.amount,r.goal))} <em>${money(p.amount)}</em></strong>
+      </button>`).join('')}</div>${trend(r.region)}
+    </div>`
+  }
+  function regional(){
+    const rows=ranking.slice(report.start,report.start+3)
+    return `<section class="regional ${report.compare?'':'no-compare'}">
+      <div class="region-grid labels"><span>Region</span><span>Sales</span><span>Hit / Total</span><span>Attained</span><span>vs. prior</span><span></span></div>
+      ${rows.map(r=>{
+        const group=top.filter(row=>row.region===r.region)
+        const expanded=report.expanded===r.region
+        const diff=delta(r.sales,sum(group,'lag_1_sales'))
+        return `<div class="regional-row ${expanded?'expanded':''}">
+          <button class="region-grid summaryline" data-expand="${esc(r.region)}" aria-expanded="${expanded}">
+            <span>${badge(r.region)}${esc(r.region)}</span><span>${money(r.sales)}</span>
+            <span><i>${group.filter(row=>row.achieved).length}</i><i>${group.length}</i></span>
+            <span>${pct(ratio(r.sales,r.goal))}</span><span>${report.compare?pct(diff):'—'}</span>
+            <span>${icon(expanded?'chevron-up':'chevron-down',15)}</span>
+          </button>${expanded?insight(r,group):''}</div>`
+      }).join('')}
+      ${ranking.length>3?`<button class="more" data-act="more">${report.start?'Previous':'More'} regions ${icon(report.start?'chevron-left':'chevron-right',15)}</button>`:''}
+    </section>`
+  }
+
+  function dashboard(){
+    return `<div class="report">${headline()}${shares()}<div class="report-grid">
+      <div class="widgets">${regionList()}${regionBars()}${mix()}</div>${regional()}</div></div>`
+  }
+  function showRegion(name){
+    if(ui.page!=='Dashboard') return go('Analytics',{region:name})
+    report.start=Math.floor(ranking.findIndex(r=>r.region===name)/3)*3
+    report.expanded=name
+    report.mixRegion=name
+    $('.report').outerHTML=dashboard()
+    $('.expanded')?.scrollIntoView({block:'nearest',behavior:'smooth'})
+  }
+
 
   function chart(){
     // Combine directional regions for a compact comparison, preserving the source totals.
@@ -102,7 +304,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
     const scale = 10**Math.floor(Math.log10(peak/4))
     const step = Math.ceil(peak/4/scale)*scale
     const ticks = [4,3,2,1,0].map(i=>`<div class="tick" style="bottom:${i*25}%"><span>${short(i*step).replace(/\.0+(?=[KM])/,'')}</span></div>`).join('')
-    const columns = bars.map(([key,vals],index)=>`<button class="bar" data-bar="${index}" aria-label="${key} · ${vals.map((v,i)=>groups[i][0]+' '+money(v)).join(', ')}">
+    const columns = bars.map(([key,vals],index)=>`<button class="bar" aria-label="${key} · ${vals.map((v,i)=>groups[i][0]+' '+money(v)).join(', ')}">
       <span class="stack" style="animation-delay:${index*42}ms">${vals.map((v,i)=>`<i style="height:${v/step*25}%;background:${colors[i]}"></i>`).join('')}</span>
       <span class="xlabel">${key.replace(' 20'," ’")}</span>
       <span class="tooltip"><b>${key}</b>${vals.map((v,i)=>`<span class="row">${legend(groups[i][0],colors[i])}${money(v)}</span>`).join('')}</span></button>`).join('')
@@ -112,15 +314,6 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       <div class="plot">${ticks}<div class="bars">${columns}</div></div>`,
       selected('period',['Quarterly','Yearly'],ui.period,'calendar-days'),'sales')
   }
-  function breakdown(){
-    const list = names.map((name,i)=>`<button class="breakrow" data-band="${i}">
-      <span><i class="mini c${i}">${icon(['circle-check','target','trending-down'][i],17)}</i>${name}</span>
-      <span>${pct(counts[i]/(total||1)*100,0)}</span><span>${counts[i]}</span></button>`).join('')
-    return section('Territory performance',`<div class="segments">${names.map((n,i)=>`<div>${legend(n,shades[i])}<b>${pct(counts[i]/(total||1)*100,1)}</b></div>`).join('')}</div>
-      <div class="stripes">${counts.map((c,i)=>c?`<span style="flex:${c};background-color:${shades[i]}"></span>`:'').join('')}</div>
-      <small class="breakrow"><span>Attainment</span><span>Share</span><span>Count</span></small>${list}`,
-      button('bands','ellipsis-vertical','Attainment bands','plain'),'distribution')
-  }
   function leaderboard(){
     const list=ranking.slice(ui.rank,ui.rank+3)
     return section('Sales by region',list.map((r,i)=>`<button data-region="${esc(r.region)}" class="rank"><span class="mini c${i}">${icon(['compass','map-pin','map'][i],16)}</span>
@@ -128,15 +321,6 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       <span class="track"><i style="width:${actual?r.sales/actual*100:0}%"></i></span></span></button>`).join(''),
       `<div class="pager">${button("rankprev","chevron-left","Previous regions","plain")}${1+ui.rank/3} of ${Math.ceil(ranking.length/3)}${button("ranknext","chevron-right","Next regions","plain")}</div>`,'leader')
   }
-  function dashboard(){
-    const vs='vs. '+quarter(d.quarters[latest-1])
-    return kpis(
-      metric('Total sales',money(actual),vs,'banknote',delta(actual,previous)),
-      metric('Quota target',money(d.goal),priorGoal?vs+' default':'Based on prior sales','target',delta(d.goal,priorGoal)),
-      metric('Quota attainment',pct(attainment,2),counts[0]+' of '+total+' territories hit quota','users',priorGoal?attainment-previous/priorGoal*100:null,' pp')
-    )+`<div class="split">${chart()}${breakdown()}</div><div class="halves">${territories(true)}${leaderboard()}</div>`
-  }
-
   function table(rows,columns=null,clickable=false) {
     if(!rows?.length) return note('No rows match this selection.')
     const cols = columns || Object.keys(rows[0]).map(k=>[label(k),k])
@@ -156,20 +340,19 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       (r.territory_id+' '+r.region).toLowerCase().includes(ui.query.toLowerCase().trim())
     ).sort((a,b)=>(b[key]??-1)-(a[key]??-1))
   }
-  function listContent(small){
+  function listContent(){
     const data=filtered()
-    const cols = small ? [identity[0],['Attainment','attainment_pct',percent],['Sales','actual_sales',dollars]]
-      : ui.page==='Forecasts' ? [...identity,['Quota','target',dollars],['Median','forecast_median',dollars],
+    const cols = ui.page==='Forecasts' ? [...identity,['Quota','target',dollars],['Median','forecast_median',dollars],
           ['80% interval','pi80_low',(v,r)=>v==null?'—':money(v)+' – '+money(r.pi80_high)],
           ['95% interval','pi95_low',(v,r)=>v==null?'—':money(v)+' – '+money(r.pi95_high)],
           ['Chance of hitting quota','prob_achieve',v=>v==null?'—':pct(v*100)]]
         : ui.page==='Allocation' ? [...identity,['Prior sales','lag_1_sales',dollars],['Benchmark','benchmark_target_rescaled',dollars],['Share','combined_share',v=>pct(v*100,2)],['Quota','target',v=>money(v,2)]]
         : [...baseCols,['Growth needed','required_growth_pct',percent]]
-    const limit=small?4:10
-    return table(data.slice(ui.start,ui.start+limit),cols,true)+(small?'<button class="textlink" data-page="Analytics">View all territories '+icon('arrow-right',16)+'</button>':
+    const limit=10
+    return table(data.slice(ui.start,ui.start+limit),cols,true)+
       `<div class="row foot"><small>${data.length?ui.start+1:0}–${Math.min(data.length,ui.start+limit)} of ${data.length} territories</small>
       <div class="pager"><button data-act="prev" aria-label="Previous results" ${!ui.start?'disabled':''}>${icon('chevron-left')}</button>
-      <button data-act="next" aria-label="Next results" ${ui.start+limit>=data.length?'disabled':''}>${icon('chevron-right')}</button></div></div>`)
+      <button data-act="next" aria-label="Next results" ${ui.start+limit>=data.length?'disabled':''}>${icon('chevron-right')}</button></div></div>`
   }
   // Both comparisons share the same axes. The diagonal marks a quota equal to the baseline.
   function comparison(){
@@ -198,15 +381,15 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   }
 
 
-  function territories(small=false){
+  function territories(){
     const search=`<div class="searchbox compact">${icon('search',16)}<input type="search" id="find" aria-label="Search territories" placeholder="Search" value="${esc(ui.query)}"></div>`
-    const tabs=`<div class="tabs">${['All',...names,...(!small&&alerts.length?['Flagged']:[])].map(n=>`<button data-tab="${n}" class="${ui.status===n?'chosen':''}">${n}</button>`).join('')}</div>`
-    const filters=small?'':`<div class="filters">
+    const tabs=`<div class="tabs">${['All',...names,...(alerts.length?['Flagged']:[])].map(n=>`<button data-tab="${n}" class="${ui.status===n?'chosen':''}">${n}</button>`).join('')}</div>`
+    const filters=`<div class="filters">
       <div><small>Region</small>${selected('region',['All regions',...regions],ui.region)}</div>
       <div><small>Sort by</small>${selected('order',['Attainment','Sales','Quota',...(diag.n_posterior_draws?['Probability']:[])],ui.order)}</div>
       <button data-act="reset" class="outline">Reset</button></div>`
-    return filters+(!small&&['Forecasts','Allocation'].includes(ui.page)?'<div id="compare">'+comparison()+'</div>':'')+section(small?'Top territories':ui.page==='Forecasts'?'Territory forecasts':'Territory performance',
-      tabs+`<div id="list">${listContent(small)}</div>`,search,small?'top':'full')
+    return filters+(['Forecasts','Allocation'].includes(ui.page)?'<div id="compare">'+comparison()+'</div>':'')+section(ui.page==='Forecasts'?'Territory forecasts':'Territory performance',
+      tabs+`<div id="list">${listContent()}</div>`,search,'full')
   }
   function analytics(){
     let offset=0
@@ -217,7 +400,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       return line
     }).join('')
     return kpis(
-      section('Quarterly sales',`<div class="amount"><small>Actual sales</small><strong>${money(actual)}</strong><small>Target ${money(d.goal)}</small></div>`,icon('banknote',22)),
+      section('Quarterly sales',`<div class="amount"><small>Actual sales</small><strong>${money(actual)}</strong><small>Target ${money(d.goal)}</small></div>`,button('history','arrow-up-right','View sales history','plain')),
       section('Attainment',`<div class="gauge"><div><svg viewBox="0 0 192 105">${parts}</svg><b>${total}<small>Territories</small></b></div>
       <div>${names.map((n,i)=>`<span>${legend(n,colors[i])} <b>${counts[i]}</b></span>`).join('')}</div></div>`,icon('users',22)),
       leaderboard())+territories()
@@ -298,8 +481,11 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
 
   const views={Dashboard:dashboard, Analytics:analytics, Allocation:allocation, Forecasts:forecasts, Fairness:fairness, Backtesting:backtesting, 'Data quality':dataQuality, Assistant:assistant, Settings:settings}
   function render(){
+    if(recent.includes(ui.page)) recent.splice(recent.indexOf(ui.page),1)
+    recent.unshift(ui.page)
+    remember('quota-recent',recent)
     root.className=ui.dark?'dark':''
-    root.innerHTML=`<div class="shell">${sidebar()}<main>${header()}<div class="body">${toolbar()}${views[ui.page]()}</div></main></div>
+    root.innerHTML=`<div class="shell">${sidebar()}<main>${header()}<div class="body" data-view="${ui.page}">${toolbar()}${views[ui.page]()}</div></main></div>
       <dialog></dialog><div id="toast" hidden role="status"></div>`
   }
   let timer
@@ -324,9 +510,8 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
     render()
   }
   function refreshTable(){
-    const small=ui.page==='Dashboard'
     if($('#compare')) $('#compare').innerHTML=comparison()
-    $('#list').innerHTML=listContent(small)
+    $('#list').innerHTML=listContent()
     root.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('chosen',el.dataset.tab===ui.status))
   }
   function dialog(title,html){
@@ -370,7 +555,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
     ui.dark=!ui.dark
     localStorage.setItem('quota-theme',ui.dark?'dark':'light')
     root.classList.toggle('dark',ui.dark)
-    $('[data-act="theme"]').innerHTML=icon(ui.dark?'moon':'sun')
+    $('[data-act="theme"]').outerHTML=themeButton()
     if($('#theme')) $('#theme').value=ui.dark?'Dark':'Light'
   }
   function weights(){
@@ -407,7 +592,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   root.oninput=e=>{
     const input=e.target
     if(input.id==='find'){ui.query=input.value; ui.start=0; refreshTable()}
-    if(['search','mobile-search'].includes(input.id)) search(input)
+    if(input.id==='search') search(input)
     if(fields.includes(input.id)){$('#preset').value=custom; setWeights()}
   }
   root.onchange=e=>{
@@ -417,13 +602,16 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       ui.period=value
       $('.sales').outerHTML=chart()
     }
+    if(id==='listBy'){report.list=value;$('.region-list').outerHTML=regionList()}
+    if(id==='barsBy'){report.bars=value;$('.region-bars').outerHTML=regionBars()}
+    if(id==='mixRegion'){report.mixRegion=value;$('.mix').outerHTML=mix()}
     if(['region','order'].includes(id)){ui[id]=value;ui.start=0;refreshTable()}
     if(id==='theme') theme()
     if(id==='preset') setWeights(d.presets[value])
   }
   root.onkeydown=e=>{
     if(e.key==='Escape'){$('#results').hidden=true;root.classList.remove('open')}
-    if(e.key==='Enter'&&['search','mobile-search'].includes(e.target.id)) e.target.nextElementSibling.querySelector('button')?.click()
+    if(e.key==='Enter'&&e.target.id==='search') e.target.nextElementSibling.querySelector('button')?.click()
   }
   root.onclick=e=>{
     const b=e.target.closest('button,tr[data-id]')
@@ -431,6 +619,26 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
     if(e.target.id==='search') search(e.target)
     if(!b) return
     const {act,page,tab,band:idx,region,id,question}=b.dataset
+    if(b.dataset.pick){
+      $('dialog').close()
+      return showRegion(b.dataset.pick)
+    }
+    if(b.dataset.expand){
+      report.expanded=report.expanded===b.dataset.expand?null:b.dataset.expand
+      $('.regional').outerHTML=regional()
+      return
+    }
+    if(b.dataset.metric){
+      report.metric=b.dataset.metric
+      $('.mix').outerHTML=mix()
+      return
+    }
+    if(b.dataset.focus) return go('Analytics',{region:b.dataset.focus,status:names[0]})
+    if(b.dataset.quarter){
+      if(b.dataset.quarter===d.quarters[0]) return toast('The first quarter has no prior sales for setting a quota.')
+      if(b.dataset.quarter!==d.quarter) submit('quarter',{quarter:b.dataset.quarter})
+      return
+    }
     if(page) return go(page)
     if(id) return detail(id)
     if(region) return go('Analytics',{region})
@@ -438,25 +646,59 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
     if(tab){ui.status=tab;ui.start=0;return refreshTable()}
     if(question) return ask(questions[question])
     switch(act){
+      case 'compare':
+        report.compare=!report.compare
+        b.setAttribute('aria-checked',report.compare)
+        $('.report').outerHTML=dashboard()
+        break
+      case 'sort':
+        report.descending=!report.descending
+        $('.region-list').outerHTML=regionList()
+        break
+      case 'more':
+        report.start=report.start+3>=ranking.length?0:report.start+3
+        report.expanded=ranking[report.start].region
+        $('.regional').outerHTML=regional()
+        break
+      case 'pick':
+        dialog('Choose a region',`<div class="results">${ranking.map(r=>`<button data-pick="${esc(r.region)}">${badge(r.region)}${esc(r.region)} <small>${money(r.sales)}</small></button>`).join('')}</div>`)
+        break
+      case 'workspace':
+        dialog('QuotaPlan',note(source+' · '+d.rows.length+' territories')+`<div class="results">
+        <button data-page="Settings">${icon('settings')}Settings</button>
+        <button data-page="Data quality">${icon('database')}Manage data</button>
+        <button data-act="help">${icon('circle-help')}Planning guide</button></div>`)
+        break
+      case 'star':
+        if(favorites.includes(ui.page)) favorites.splice(favorites.indexOf(ui.page),1)
+        else favorites.unshift(ui.page)
+        remember('quota-starred',favorites)
+        b.outerHTML=starButton()
+        toast(favorites.includes(ui.page)?'Page starred':'Removed from starred')
+        break
+      case 'starred': case 'recent':{
+        const list=act==='starred'?favorites:recent
+        dialog(label(act),list.length?`<div class="results">${list.map(p=>`<button data-page="${p}">${icon(nav[p])}${p}</button>`).join('')}</div>`:note('Use the star at the top of a page to save it here.'))
+        break
+      }
+
       case 'menu':root.classList.toggle('open');break
-      case 'home':go('Dashboard');break
       case 'theme':theme();break
       case 'close':$('dialog').close();break
-      case 'search':
-        dialog('Search','<input id="mobile-search" type="search" placeholder="Page, territory or region"><div class="results"></div>')
-        $('#mobile-search').focus()
-        search($('#mobile-search'))
-        break
       case 'alerts':
         dialog('Review alerts',caveat+note(diag.n_posterior_draws?alerts.length+' territories are outside the 25–85% probability range.':'Run a forecast to see alerts for this quarter.')+
         '<button class="primary" data-page="Forecasts">View forecasts</button>'+ (alerts.length?table(alerts,[...identity,['Probability','prob_achieve',v=>pct(v*100)]],true):''))
         break
+      case 'history':
+        dialog('Sales history',chart())
+        break
       case 'bands':
-        dialog('Territory performance',note('On target means sales reached at least 100% of quota. Near target covers 80% to under 100%. The remaining measured territories are below 80%.')+'<button class="primary" data-page="Analytics">View analytics</button>')
+        dialog('Territory performance',note('On target means sales reached at least 100% of quota. Near target covers 80% to under 100%. The remaining measured territories are below 80%.')+
+          `<div class="results">${names.map((n,i)=>`<button data-band="${i}">${legend(n,colors[i])}<span class="grow"></span>${counts[i]} · ${pct(ratio(counts[i],total))} ${icon('chevron-right',15)}</button>`).join('')}</div>`)
         break
       case 'help':
         dialog('Planning guide',note('The default quota is 5% above prior-quarter sales. Allocation splits it by sales history, market potential, growth opportunity and capacity.')+
-        note('The sales chart groups Northwest, Southwest and West together. East includes Northeast and Southeast. Yearly totals include only quarters through your selection.')+
+        note('Choose a region to see its quota breakdown. The dashed trend line shows average sales across regions. Compare shows changes since the previous quarter.')+
         note('Analytics shows territory results. Fairness compares regional means. Backtesting compares default methods on past quarters.')+caveat)
         break
       case 'rankprev': case 'ranknext':

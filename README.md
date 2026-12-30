@@ -69,8 +69,10 @@ python3.12 -m venv .venv
 
 Run the Streamlit command above from the project root. The dashboard uses the Python planning modules directly and works independently of the API. The workspace requires Streamlit 1.52.2 or later. Figtree and Lucide assets and their licenses are in `src/app/assets`.
 
+- In **Sales report**, expand a region to see its quota components and sales trend. Select **Total sales** for the quarterly or yearly overview. Use **Compare** to show changes since the prior quarter.
+- Use **Dark mode** in the header (the moon icon on phones) to switch themes. Your browser remembers the choice. The star saves a page in **Starred** on this browser.
 - In **Allocation**, enter the national goal, select a preset or adjust the weights to 100%, then choose **Apply plan**. The current session uses that plan across the dashboard, analytics, forecast probabilities, fairness and assistant. Changing the quarter restores its historical goal.
-- In **Analytics**, filter by region and attainment, select a territory to inspect it, or export the matching rows. Near target covers 80% to under 100% attainment. The overview groups Northwest, West and Southwest as Western and Northeast and Southeast as Eastern.
+- In **Territories** (Analytics), filter by region and attainment, select a territory to inspect it, or export the matching rows. Near target covers 80% to under 100% attainment. The overview groups Northwest, West and Southwest as Western and Northeast and Southeast as Eastern.
 - **Forecasts** reads cached full-model draws for the selected quarter. If none exist, **Run forecast** starts sampling. Treat results with a convergence warning as preliminary.
 - **Backtesting** compares the default methods across historical quarters. The sensitivity table uses the selected quarter and goal.
 - **Data quality** switches datasets and validates CSV/XLSX uploads. The preview leaves the active dataset unchanged.

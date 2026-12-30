@@ -22,7 +22,7 @@ st.html("""<style>
 src:url(data:font/woff2;base64,""" + font + """) format('woff2')}
 [data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"]{display:none}
 [data-testid="stMainBlockContainer"]{padding:0!important;max-width:none!important}
-[data-testid="stAppViewContainer"]{background:#eeeafa}
+[data-testid="stAppViewContainer"]{background:#ded8d8}
 [data-testid="stVerticalBlock"]{gap:0}
 </style>""")
 
