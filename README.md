@@ -2,6 +2,12 @@
 
 **Reproducible Territory-Level Quota Allocation, Hierarchical PyMC Forecasting & Statistical Fairness Testing — Integrated with Project 1 (`sfe_v1`)**
 
+**[Open the live QuotaPlan dashboard ↗](https://quotaplan-sdr-ss.streamlit.app/)**
+
+Explore sales and quota attainment across 50 synthetic territories. Expand a region to see how its quota was calculated, or open **Quota planning** to try different weights.
+
+[![QuotaPlan sales report for Q4 2024 showing sales, regional attainment, and Southeast quota components](docs/quotaplan-dashboard.png)](https://quotaplan-sdr-ss.streamlit.app/)
+
 > **Attribution & Disclaimer:** Extends [`AKapett/SDR_Quota_Setting_Bayesian_Model`](https://github.com/AKapett/SDR_Quota_Setting_Bayesian_Model) while preserving the original notebook ([`SDR  Quota Forecasting & Rep Bayesian.ipynb`](SDR%20%20Quota%20Forecasting%20%26%20Rep%20Bayesian.ipynb)) and [Tableau Public Story](https://public.tableau.com/views/SDRQuarterlyIntelligence-Performance-Trends/Story1?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link). Original Kaggle source: [Salesforce Sales Quota Data](https://www.kaggle.com/datasets/rahuldhanola/salesforce-sales-quota-data).  
 > All bundled/integrated runs use **100% synthetic data** and pseudonymous IDs (`T001..T050`). This is an independent portfolio simulation, not an internal company framework.
 
