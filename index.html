@@ -1,0 +1,1361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuotaPlan · Sales planning</title>
+<meta name="description" content="Explore territory sales, Bayesian forecasts, quota plans and fairness across 15 quarters of synthetic sales data.">
+<link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Figtree;font-style:normal;font-weight:300 900;font-display:swap;src:url(figtree.woff2) format('woff2')}
+body{margin:0;background:#ded8d8}
+a{color:var(--tone)}
+:host{display:block}
+#quota{
+  --ink:#171617;--dim:#706e70;--weak:#bab8b9;--line:#dfddde;--surface:#fff;--rail:#f3efef;--paper:#fbfbfb;
+  --accent:#d32d59;--secondary:#de986d;--neutral:#81878c;--tone:#c31c4a;--tint:#fbe5eb;--head:#f9edf0;--muted:#e7b1bf;
+  --block:#f0f0f0;--shadow:0 4px 10px #2814220b;--inverse:#111;--on-inverse:white;--bar:#d1d1d1;
+  --detail:linear-gradient(125deg,#f0f9fe 0%,#f2eaf7 50%,#fae6ec 100%);
+  --wash:linear-gradient(0deg,#ffeddfaa,transparent 68%);
+  --gap:clamp(14px,1.3vw,22px);--pad:clamp(16px,1.4vw,24px);--round:clamp(24px,2.4vw,40px);
+  --unit:clamp(12px,min(.96vw,1.36vh),17px);
+  color-scheme:light;color:var(--ink);font:450 var(--unit)/1.32 Figtree,Arial,sans-serif;
+  text-align:left;height:100vh;height:100dvh;padding:.55em;background:#ded8d8;
+}
+#quota.dark{
+  color-scheme:dark;--ink:#faf6f7;--dim:#b7b1b5;--weak:#a19a9e;--line:#444043;--surface:#2b292c;--rail:#1a181a;
+  --paper:#211f22;--block:#333034;--accent:#f04c79;--tone:#ff80a1;--secondary:#f7b784;--neutral:#a1b0bb;
+  --tint:#552937;--head:#402a33;--muted:#8d485a;--inverse:#f8f5f6;--on-inverse:#171417;--bar:#8e868e;--column:#504954;
+  --detail:linear-gradient(125deg,#26323f,#392c3a 54%,#452634);--wash:linear-gradient(0deg,#61332155,transparent 75%);
+  --shadow:0 5px 15px #0002;background:#100f11
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+::-webkit-scrollbar {width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:#8885;border-radius:20px}
+h1,h2,h3,p{margin:0;line-height:1.3}
+h2{font-size:18px;font-weight:610;letter-spacing:-.35px}
+h3{text-transform:uppercase;margin:23px 12px 10px;font-size:13px;letter-spacing:.03em;font-weight:610}
+b,strong{font-weight:600}
+small,.note{font-size:14px;color:var(--dim);display:block}
+.note{margin:14px 0;line-height:1.55}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select,summary,input[type=range]{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:.16s ease;border:0;background:transparent;padding:0}
+button:disabled{opacity:.44;cursor:default}
+button:not(:disabled):hover{color:var(--tone)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:not([type=range]),.select,.outline,.primary,.searchbox,.pager button:not(.plain) {
+  display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;
+  padding:0 14px;height:42px;background:var(--surface);font-size:14.5px;
+}
+.primary,.outline{font-weight:550}
+.primary{color:white;background:var(--accent);border-color:var(--accent)}
+.primary:not(:disabled):hover{background:#b71c47;color:white}
+.outline{color:var(--tone);border-color:var(--muted)}
+.outline:hover,.round:hover{background:var(--head)}
+svg{flex-shrink:0;vertical-align:middle}
+.select{padding:0 12px;gap:7px;position:relative;cursor:pointer}
+.select>svg:last-child{position:absolute;right:11px;pointer-events:none;color:var(--dim)}
+.select>svg:first-child{color:var(--dim);pointer-events:none;position:absolute;left:12px}
+.select select{appearance:none;background:transparent;border:none;outline-offset:-2px;height:100%;width:100%;padding:0 24px 0 0}
+.select>svg+select{padding-left:24px}
+.select:focus-within,.searchbox:focus-within{border-color:var(--muted);box-shadow:0 0 0 2px var(--head)}
+.row,.toolbar,header,.tools,.profile,.pager,.actions,.filters,.num,.chartinfo,.key,.rank,.legend,.mobile{display:flex;align-items:center;gap:10px}
+.row,header,.mobile{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.grow,.spacer{flex:1;min-width:0}
+.searchbox{width:clamp(205px,21vw,310px);padding:0 12px;gap:6px;position:relative;height:39px}
+.searchbox input[type=search]{padding:0;border:0;height:100%;width:100%;outline:none;background:none}
+input::placeholder{color:var(--dim)}
+.round,.mini,.avatar{border-radius:50%;width:39px;height:39px;display:inline-grid;place-items:center;border:1px solid var(--line)}
+.body{padding:var(--gap);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+.thirds,.halves,.weights,.filters{display:grid;gap:var(--gap);min-width:0}
+.thirds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.halves,.weights{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card,.filters{background:var(--surface);border:1px solid var(--line);border-radius:15px;min-width:0;padding:var(--pad)}
+.heading{margin-bottom:18px;min-height:25px}
+.heading>svg,.metric svg{color:var(--accent)}
+.metric{padding:clamp(14px,1.23vw,19px);display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.metric .row{font-size:16px;font-weight:450}
+.num{flex-wrap:wrap;gap:10px}
+.num strong,.amount strong{font-size:clamp(24px,2.1vw,32px);font-weight:610;letter-spacing:-.75px}
+.plain{width:24px;height:26px;color:var(--dim)}
+.plain svg{width:17px}
+.key{margin-left:auto;gap:14px;flex-wrap:wrap}
+.legend{color:var(--dim);font-size:14px;gap:6px;white-space:nowrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.plot{position:relative;flex:1;margin:0 0 27px 52px;min-height:142px}
+.tick{position:absolute;color:var(--dim);left:0;right:0;border-top:1px dashed var(--line)}
+.tick span{font-size:13px;text-align:left;width:52px;position:absolute;right:100%;transform:translateY(-50%)}
+@keyframes rise{from{transform:scaleY(.02)}}
+@keyframes expand{from{transform:scaleX(.02)}}
+.mini{border-radius:8px;width:29px;height:29px}
+.c0{color:var(--accent)}.c1{color:#2383ea}.c2{color:#e57027}
+.pager{gap:2px;color:var(--dim);font-size:13px}
+.rank{width:100%;margin:8px 0 13px}
+.rank .row{font-size:14.5px}
+.rank b{font-weight:530}
+.track{display:block;height:7px;background:var(--tint);overflow:hidden;border-radius:8px;margin-top:6px}
+.track i{display:block;height:100%;background:var(--accent);border-radius:7px;animation:expand .65s ease;transform-origin:left}
+
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow:auto;scrollbar-width:none}
+.tabs button{padding:6px 15px 11px;font-size:14px;color:var(--dim);border-bottom:2px solid transparent}
+.tabs .chosen{border-color:var(--accent);color:var(--ink);font-weight:620}
+.scroll{overflow:auto;max-width:100%;margin:10px 0}
+table{width:100%;border-spacing:0;white-space:nowrap;text-align:left;font-size:14.5px}
+th,td{padding:15px 13px}
+th{color:var(--dim);font-size:13.5px;background:var(--head);font-weight:450}
+td{border-bottom:1px dashed var(--line)}
+tr:last-child td{border:none}
+tr[data-id]{cursor:pointer}
+tr[data-id]:hover{background:var(--head)}
+.id{font-weight:590}
+.id:before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--tint);margin:0 5px}
+.amount{display:grid;gap:11px;margin-top:23px}
+.gauge{display:flex;align-items:center;gap:12px;margin:30px auto 0;justify-content:space-evenly}
+.gauge>div:first-child{flex:1;position:relative;max-width:205px}
+.gauge svg{width:100%}
+.gauge>div:first-child b{position:absolute;left:50%;bottom:0;font-size:22px;text-align:center;transform:translateX(-50%)}
+.gauge small{font-size:11px;font-weight:450}
+.gauge>div:last-child>span{display:flex;justify-content:space-between;font-size:13px;gap:10px;margin:7px 0}
+.gauge .legend{font-size:12px}
+.thirds .leader .rank{margin:4px 0 8px}
+.thirds .leader .heading{margin-bottom:10px}
+.filters{grid-template-columns:1fr 1fr auto;align-items:end}
+.filters .select,#allocate .select,#allocate input{width:100%;margin-top:8px}
+.filters button{min-width:110px}
+.weights{margin:24px 0}
+output,#sum{color:var(--tone);font-weight:600}
+.bad{color:#cc5813!important}
+input[type=range]{margin:0;accent-color:var(--accent)}
+.warning{display:flex;align-items:center;gap:10px;color:var(--ink);background:var(--head);padding:15px;border-radius:12px}
+.warning svg{color:#cd720f}
+details{margin:14px 0}
+pre{max-height:340px;overflow:auto;background:var(--head);padding:16px;border-radius:10px;font-size:13px}
+#file{max-width:100%;padding:9px}
+.questions{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0}
+.questions button{white-space:normal;height:auto;padding:10px 15px;text-align:left}
+#question{flex:1}
+#results,.results{display:grid;padding:7px;max-height:50vh;overflow:auto}
+#results{position:absolute;top:calc(100% + 7px);background:var(--surface);border:1px solid var(--line);border-radius:13px;left:0;width:100%;box-shadow:0 12px 32px #24163d17}
+#results button,.results button{justify-content:flex-start;padding:10px;border-radius:7px}
+#results button:hover,.results button:hover{background:var(--head)}
+dialog{color:var(--ink);background:var(--surface);border:1px solid var(--line);box-shadow:0 20px 80px #10082526;width:min(450px,90vw);max-height:78dvh;overflow:auto;border-radius:20px;padding:23px}
+dialog::backdrop{background:#170c3c40;backdrop-filter:blur(3px)}
+dialog input{width:100%}
+.detail{padding:12px 0;border-bottom:1px dashed var(--line)}
+#toast{pointer-events:none;position:fixed;z-index:8;top:90px;right:5%;background:var(--surface);color:var(--ink);font-weight:600;border-radius:12px;border:1px solid var(--line);padding:14px 19px;box-shadow:0 8px 30px #20114726}
+#compare:empty{display:none}
+.comparison .key{margin:0 0 18px;gap:10px 20px}
+.compare{height:215px;margin:15px 28px 34px 55px}
+.compare svg{width:100%;height:100%;color:var(--muted);position:absolute;inset:0;pointer-events:none}
+.xtick{position:absolute;font-size:13px;color:var(--dim);top:calc(100% + 8px);transform:translateX(-50%)}
+.point{border-radius:50%;height:13px;width:13px;border:1.5px solid var(--surface);position:absolute;transform:translate(-50%,50%);opacity:.9}
+.point:hover,.point:focus-visible{box-shadow:0 0 0 4px var(--tint);z-index:1;opacity:1}
+.axisname{text-align:center}
+
+/* Historical sales */
+dialog:has(.sales){width:min(740px,96vw);padding:16px}
+dialog .sales{padding-inline:12px}
+.sales{min-height:clamp(338px,26vw,380px);display:flex;flex-direction:column}
+.sales .select,.compact{font-size:13.5px;height:36px}
+.sales .heading{margin-bottom:10px}
+.chartinfo{flex-wrap:wrap;gap:18px;margin-bottom:32px}
+.chartinfo b{font-size:18px;font-weight:600}
+.chartinfo small{font-size:13px;margin-bottom:6px}
+.bars{display:flex;position:absolute;inset:0}
+.bar{position:relative;flex:1;height:100%;overflow:visible}
+.stack{display:flex;height:100%;width:51%;max-width:48px;justify-content:flex-start;flex-direction:column-reverse;transform-origin:bottom;animation:rise .55s cubic-bezier(.2,.78,.3,1) backwards;transition:opacity .2s}
+.stack i{border-radius:6px;border-top:2px solid var(--surface)}
+.xlabel{position:absolute;top:calc(100% + 9px);font-size:13px;color:var(--dim)}
+.tooltip{display:none;position:absolute;bottom:38%;left:72%;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:12px;box-shadow:0 4px 20px #2b24541a;z-index:4;padding:12px;font-size:13px;pointer-events:none;text-align:left}
+.tooltip .row{margin-top:7px;gap:16px}
+.tooltip .legend{font-size:12px}
+.bar:nth-last-child(-n+3) .tooltip{left:auto;right:72%}
+.bars:has(.bar:hover,.bar:focus) .bar:not(:is(:hover,:focus)) .stack{opacity:.28}
+
+.bar:hover .tooltip,.bar:focus-visible .tooltip{display:block}
+
+/* Navigation and report frame */
+.shell{height:100%;display:grid;grid-template-columns:20.7% minmax(0,1fr);background:var(--rail);border-radius:calc(var(--round) + 6px);overflow:hidden}
+aside{display:grid;grid-template-columns:29% minmax(0,1fr);min-height:0;padding-right:1.3em;gap:5%}
+.rail,.tree,nav{display:flex;flex-direction:column;min-height:0}
+.rail{align-items:center;gap:1.27em;padding:1.5em 0;overflow:auto;scrollbar-width:none}
+.round,.profile,.theme-button,.chip,.all-regions,.quick:hover{background:var(--surface)}
+.rail button,.tools button,.openMenu,.brand,.logo{height:3em;flex-shrink:0;border-radius:3em}
+.rail button,.tools .round,.openMenu{width:3em;border:none}
+.rail .current,.tools .add{background:var(--accent);color:white}
+.rail .current{width:3.38em;height:3.38em}
+.rail .current:hover,.tools .add:hover{background:var(--tone);color:var(--surface)}
+.rail .logo{font-size:2em;letter-spacing:-.05em;height:1.5em;width:1.5em;background:var(--inverse);color:var(--on-inverse);font-weight:850;margin-bottom:1.21em}
+.tree{overflow:auto;scrollbar-width:none;padding:0 .3em 1em}
+.brand{align-self:flex-start;font-size:1.22em;font-weight:710;letter-spacing:-.035em;gap:.25em;min-height:calc(6 * var(--unit));height:calc(6 * var(--unit))}
+nav{min-height:auto}
+.quick,.navitem,nav summary{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:2.05em;gap:.45em;font-size:1.01em;font-weight:550;text-align:left}
+.quick{color:var(--dim);font-weight:500}
+nav details{margin:0 0 .5em}
+nav summary{justify-content:space-between;list-style:none;user-select:none}
+nav summary::-webkit-details-marker{display:none}
+nav summary svg,.brand svg{color:var(--dim)}
+nav details[open]>summary svg{transform:rotate(180deg)}
+.branch{position:relative;border-left:1px solid var(--weak);margin:.22em 0 .1em .16em;padding-left:1.19em}
+.branch details{margin:0}
+.branch .branch{margin:0 0 0 .06em}
+.branch .navitem,.branch summary{position:relative;font-size:1em;font-weight:490}
+.branch .navitem:before,.branch summary:before{content:"";position:absolute;height:1px;width:.8em;left:-1.19em;background:var(--weak)}
+.navitem.active,nav summary:hover{color:var(--tone);font-weight:650}
+.navitem em{margin-left:auto;font-style:normal;color:white;background:var(--accent);border-radius:.45em;padding:.18em .4em;font-size:.83em}
+.dataset{padding-left:.15em;margin-top:.8em;font-size:.95em;min-height:2em}
+main{min-width:0;min-height:0;padding:0 1.45em 1.3em 0;display:flex;flex-direction:column}
+header{height:6em;flex-shrink:0}
+header .searchbox{width:35.5%;height:3em;min-width:215px;border-radius:3em;border:0;gap:.7em;font-size:1em}
+#results{z-index:9}
+.tools{gap:1em}
+.theme-button{padding:0 1.15em;gap:.55em;font-size:.96em}
+.profile{padding:0 .43em 0 1em;gap:.86em}
+.openMenu,.scrim{display:none}
+.body{position:relative;align-content:start;border-radius:var(--round);background:var(--paper);padding:1.88em 2.1em 1.1em;flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:transparent transparent}
+.body:hover{scrollbar-color:#85858540 transparent}
+.body[data-view="Dashboard"]{gap:1.25em}
+.report-tools .round,.chip,.all-regions{border:1px solid var(--line);border-radius:3em;height:2.46em;box-shadow:0 1px 2px #31303105}
+.report-tools .round,.all-regions{width:2.46em;position:relative}
+.report-tools .actions{gap:.8em}
+.chip{padding:0 .85em 0 .37em;gap:.6em}
+.all-regions span,.other{display:grid;place-items:center;border-radius:50%;height:1.72em;width:1.72em;background:var(--inverse);color:var(--on-inverse);font-weight:820}
+.starred svg{fill:var(--accent);color:var(--accent)}
+.marked:after{content:"";width:.5em;height:.5em;border-radius:50%;background:var(--accent);position:absolute;right:.45em;top:.39em;box-shadow:0 0 0 1.5px var(--surface)}
+.landscape{--sky:#97c6e3;--far:#aa907c;--near:#2a4340;--water:#56acbe;display:inline-flex;flex-shrink:0;width:1.65em;aspect-ratio:1;border-radius:50%;overflow:hidden;background:linear-gradient(var(--sky),#ffdb95 60%,var(--water));isolation:isolate}
+.landscape svg{width:100%}
+.land-1{--sky:#7ecff5;--far:#aa6848;--near:#59342b;--water:#e9b688}
+.land-2{--sky:#feb796;--far:#85708e;--near:#453b67;--water:#9da6cf}
+.land-3{--sky:#2fc5ef;--far:#266c82;--near:#0a5561;--water:#5bcee0}
+.land-4{--sky:#faa49f;--far:#dc785b;--near:#63332e;--water:#f4bd8f}
+.land-5{--sky:#78c0ee;--far:#e59d67;--near:#383452;--water:#bf7593}
+.profile .landscape{width:2.2em}
+.toolbar{min-height:3.4em}
+.toolbar h1{font-size:2.46em;letter-spacing:-.034em;font-weight:625;color:var(--ink)}
+[data-view=Dashboard] h1{color:var(--weak)}
+.toolbar .actions{gap:1em}
+.toolbar .select{border:0;border-radius:2em;font-size:1em;height:2.55em;background:var(--block);padding-inline:1em}
+.toolbar .select>svg:first-child{display:none}
+.toolbar .select select{padding-left:0}
+option{color:var(--ink);background:var(--surface)}
+.switch{gap:.58em}
+.switch i{background:var(--bar);border-radius:2em;padding:.13em;width:2.36em;display:flex}
+.switch i:after{content:"";width:1.02em;height:1.02em;border-radius:50%;background:var(--surface);transition:transform .18s}
+.switch[aria-checked=true] i{background:var(--ink)}
+.switch[aria-checked=true] i:after{transform:translateX(1.06em)}
+
+/* Sales totals, leaders and region shares */
+.report{display:grid;grid-template-columns:minmax(0,1fr);gap:1.68em}
+.summary{display:grid;grid-template-columns:minmax(0,1.44fr) minmax(0,1.17fr) minmax(0,1fr);gap:1.42em;align-items:center}
+.headline h2{font-weight:620;font-size:1.43em}
+.numbers,.highlights,.metrics,.share-row,.shares,.summaryline>span,.tags,.split-title>span,.mix-name,.segmented,.picker,.ribbon,.piece span{display:flex;align-items:center}
+.numbers{gap:.49em;margin:.44em 0 .82em}
+.numbers strong{font-size:2.55em;line-height:1.1;font-weight:675;letter-spacing:-.036em}
+.numbers strong span{color:var(--weak)}
+.shift{background:var(--accent);color:white;border-radius:3em;display:inline-flex;align-items:center;gap:.13em;padding:.3em .61em;font-size:.88em;font-weight:550;line-height:1.15;white-space:nowrap}
+.headline small{font-size:.98em;color:var(--ink)}
+.highlights,.metrics{gap:.8em;min-width:0}
+.highlight,.tile{border-radius:.83em;background:var(--surface);box-shadow:var(--shadow);padding:.72em 1em;height:7em;display:flex;flex:1;flex-direction:column;align-items:stretch;justify-content:space-between;text-align:left;gap:0;border:1px solid var(--line);position:relative}
+.highlight{box-shadow:0 -.38em 0 -.05em var(--block),var(--shadow)}
+.highlight strong{font-size:1.26em;letter-spacing:-.025em}
+.highlight .row{gap:3px}
+.highlight .row:first-child,.tile{color:var(--dim);font-size:.96em}
+.highlight .row:last-child>span{display:flex;align-items:center;gap:.42em}
+.highlight .row:last-child>svg{background:var(--block);border-radius:.42em;width:1.39em;height:1.39em;padding:.18em;color:var(--ink)}
+.inverse{background:#111;color:#fff;border-color:#111;box-shadow:0 .38em 0 -.05em var(--bar)}
+.inverse .row:first-child{color:#ccc}
+.inverse:hover{color:#ffb2c8!important}
+.tile{padding:.78em .28em;align-items:center;color:var(--ink);height:7.29em}
+.tile b{font-size:.98em;border-radius:1em;padding:.2em .54em;background:var(--block);font-weight:570}
+.tile.selected{border-color:var(--accent)}
+.tile.selected b{background:var(--accent);color:white}
+.tile span{font-size:.94em}
+.tile .shift{color:inherit;background:none;padding:0}
+.highlight:hover,.tile:hover,.region-item:hover,.summaryline:hover,.piece:hover,.chip:hover{transform:translateY(-1.5px);box-shadow:0 5px 15px #31212d13}
+.share-row{gap:.85em}
+.shares{flex:1;min-width:0;background:var(--block);border-radius:4em;gap:.36em;padding:.29em}
+.shares button{border-radius:3em;background:var(--surface);padding:0 1em 0 .38em;height:2.35em;gap:.55em;flex-basis:0;min-width:18%}
+.shares button:last-child{background:none}
+.shares button>span:last-child{margin-left:auto;color:var(--dim);font-size:.94em}
+.details,.segmented button[aria-pressed=true]{background:var(--inverse);color:var(--on-inverse)}
+.details{height:3em;border-radius:3em;padding:0 1.78em;font-weight:580}
+.details:hover{background:var(--accent);color:white!important}
+.report-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.1em}
+.widgets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;gap:.65em}
+.block{background:var(--block);padding:1em;border-radius:1.52em;min-width:0;display:flex;flex-direction:column}
+.block>.row{height:2.4em;flex-shrink:0}
+.picker{position:relative;border:1px solid var(--line);border-radius:.74em;gap:.3em;padding:.35em .75em;font-size:.95em;cursor:pointer}
+.picker:focus-within{outline:2px solid var(--accent)}
+.picker select{position:absolute;opacity:0;width:100%;height:100%;inset:0}
+.list-items{display:grid;gap:.56em;margin-top:1em}
+.region-item{gap:.45em;justify-content:flex-start;background:var(--surface);border-radius:.9em;height:3.15em;padding:0 .78em;font-size:.97em}
+.region-item b{margin-left:auto;font-weight:610}
+.region-item small{background:var(--block);padding:.22em .49em;border-radius:2em;font-size:.78em;color:var(--ink)}
+.sym{display:grid;place-items:center}
+.sym0,.sym5,.piece span svg{color:var(--accent)}
+.sym1{color:#486de9}.sym2{color:#158991}.sym3{color:#d67330}.sym4{color:#a557ce}
+.columns{display:flex;flex:1;align-items:end;gap:.35em;margin:1.05em 0 .76em}
+.columns button{background:var(--column,var(--surface));border-radius:.8em;flex:1;flex-direction:column;padding:.8em .15em;justify-content:space-between;transform-origin:bottom;animation:rise .35s ease}
+.columns button:first-child,.columns button:last-child,.histogram button:nth-of-type(3n+1){background:repeating-linear-gradient(120deg,var(--column,var(--surface)) 0 3px,transparent 3px 6px);border:2px solid var(--column,var(--surface))}
+.columns button:nth-child(1){color:#3566cd}.columns button:nth-child(2){color:var(--accent)}.columns button:nth-child(3){color:#299979}.columns button:nth-child(4){color:#d97530}
+.columns button:hover{background:var(--tint)}
+.columns button span{font-size:.74em;color:var(--ink);font-weight:600}
+.bar-caption{align-self:start;display:block;text-align:left;font-weight:620}
+.bar-caption small,.mix-name small{font-size:.98em;font-weight:450}
+.mix{grid-column:1/-1;padding:0;gap:1em;overflow:hidden;min-height:16.5em}
+.mix>.row{margin:1.1em 1em 0}
+.mix-name{gap:.75em}
+.mix-name>svg{width:2em;height:2em;color:var(--accent)}
+.mix-name .picker{border:0;padding:0;font-size:1em;font-weight:650}
+.segmented{gap:.2em}
+.segmented button{font-size:.93em;gap:.3em;padding:.5em .86em;border:1px solid var(--surface);border-radius:.84em}
+.segmented button:hover{color:var(--accent)}
+.mix-grid{display:flex;gap:1em;flex:1}
+.red-summary{border-radius:0 1.55em 0 0;background:var(--accent);color:white;padding:1.08em;display:flex;align-items:center;gap:1em;width:30%}
+.red-summary>span{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;color:#ffffffd6;font-size:.93em}
+.red-summary small{font-size:.91em;color:#ffffffda}
+.red-summary b{font-size:1.1em;letter-spacing:-.01em}
+.red-summary b+small{margin-top:.57em}
+.histogram{position:relative;flex:1;margin:1em 3.7em 2.6em 0;display:flex;justify-content:space-around;align-items:end}
+.gridline{position:absolute;width:calc(100% + 3.45em);border-top:1px solid var(--surface);text-align:right;height:1px;line-height:1;left:0;font-size:.75em;color:var(--dim)}
+.histogram button{width:7.6%;position:relative;background:var(--bar);border-radius:.42em .42em 0 0;animation:rise .4s ease;transform-origin:bottom}
+.histogram button:nth-of-type(3n+1){background:repeating-linear-gradient(120deg,var(--bar) 0 3px,transparent 3px 6px);border:0}
+.histogram button span{background:var(--accent);border-radius:.34em;position:absolute;color:white;bottom:calc(100% + 3px);padding:.2em .35em;font-size:.77em}
+.histogram small{font-size:.72em;position:absolute;top:calc(100% + 7px)}
+.histogram button:hover{background:var(--accent)}
+
+
+/* Expandable region report */
+.regional{min-width:0}
+.no-compare .region-grid{grid-template-columns:1.45fr 1.1fr 1fr .96fr 1.6em}
+.no-compare .region-grid>span:nth-child(5){display:none}
+.region-grid{display:grid;grid-template-columns:1.45fr 1.1fr 1fr .96fr .84fr 1.6em;width:100%;padding:0 .72em;gap:.26em;align-items:center;text-align:left}
+.region-grid.labels{height:1.65em;color:var(--dim)}
+.labels span{font-size:.86em}
+.regional-row{background:var(--surface);box-shadow:var(--shadow);border-radius:1.46em;margin-bottom:.48em}
+.summaryline{height:2.9em;border-radius:2em}
+.summaryline>span{gap:.3em}
+.summaryline>span:first-child{gap:.5em}
+.summaryline i{font-size:.93em;min-width:2.12em;padding:.2em .3em;text-align:center;font-style:normal;background:var(--block);border-radius:2em}
+.summaryline i:first-child{background:var(--ink);color:var(--surface)}
+.summaryline>span:last-child{border-radius:50%;aspect-ratio:1;justify-content:center}
+.expanded{background:var(--wash),var(--detail);box-shadow:none}
+.expanded .summaryline>span:last-child{background:var(--accent);color:white}
+.insight{padding:.64em 1.1em 1.4em}
+.tags{gap:.8em}
+.tags button{gap:.36em;padding:.53em .87em;border-radius:1.3em 1.3em 1.3em .24em;background:var(--surface);box-shadow:var(--shadow);font-size:.89em}
+.tags svg{color:var(--accent)}
+.tags button:first-child svg{fill:#ffce64;color:#db9d25}
+.split-title{margin:1.3em 0 .65em}
+.split-title>span{gap:.4em}
+.pieces{display:grid;grid-template-columns:45% 27% 1fr;grid-template-rows:1fr 1fr .72fr;height:9.15em;gap:.36em}
+.piece{background:var(--surface);border-radius:.87em;flex-direction:column;align-items:stretch;justify-content:space-between;padding:.78em;text-align:left;gap:0}
+.piece span{gap:.4em;font-size:.92em;font-weight:600}
+.piece strong{font-size:.93em;letter-spacing:-.027em}
+.piece em{font-style:normal;color:var(--dim);font-weight:485}
+.p0{grid-row:1/-1;padding:1.1em .91em;background:linear-gradient(90deg,var(--surface) 80%,transparent 80%),repeating-linear-gradient(120deg,var(--surface) 0 4px,transparent 4px 8px)}
+.p0 strong{font-size:1.55em}
+.p0 em{color:var(--weak);font-weight:630}
+.p1,.p2{grid-row:1/3}
+.p2{background:repeating-linear-gradient(120deg,var(--surface) 0 4px,transparent 4px 8px)}
+.p3{grid-column:2/-1;flex-direction:row;align-items:center;padding:.4em .75em}
+.trend{margin-top:.98em}
+.trend .row button{font-size:.86em}
+.trend-key{display:flex;justify-content:space-between;font-size:.8em;color:var(--dim);margin-top:.56em}
+.trend-key span:nth-child(2):before{content:'';display:inline-block;width:1.5em;border-top:2px dashed var(--secondary);vertical-align:middle;margin-right:.45em}
+.trend-plot{position:relative;height:4.45em;background:linear-gradient(90deg,#8881 1px,transparent 1px) 0 0/14.28% 100%}
+.trend-plot svg{width:100%;height:100%}
+.trend-plot button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:.84em;height:.84em}
+.trend-plot button:is(:hover,:focus-visible){background:var(--accent);box-shadow:0 0 0 3px var(--surface);z-index:1}
+.trend-plot button span{display:none;position:absolute;font-size:.85em;bottom:1.6em;border-radius:.6em;background:var(--inverse);color:var(--on-inverse);padding:.55em .8em}
+.trend-plot button:is(:hover,:focus-visible) span{display:block}
+.trend-plot button:nth-of-type(-n+4) span{left:0}
+.trend-plot button:nth-last-of-type(-n+4) span{right:0}
+.ribbon{background:linear-gradient(95deg,#d77970,#edd773,#70d382,#e3a363,#d78091,#70d382);height:.29em;border-radius:4px;position:relative;margin-top:.4em}
+.ribbon i{position:absolute;background:var(--surface);border-radius:50%;color:var(--tone);display:grid;place-items:center;height:1.4em;width:1.4em}
+.ribbon i:first-child{color:#4778e6}
+.ribbon i:last-child{color:#279a6a}
+.more{float:right;color:var(--dim);font-size:.9em;padding:0 .85em}
+.dark .shift,.dark .red-summary,.dark .tile.selected b,.dark .primary,.dark .histogram button span,.dark .navitem em{background:#bd204b}
+.dark .tile .shift{background:none}
+.dark .columns button,.dark .sym{filter:brightness(1.2)}
+
+.compact{width:145px}
+
+@media(min-width:901px) and (max-height:850px){
+  header{height:5em}
+  .rail{padding:1em 0}
+  .brand{min-height:calc(5 * var(--unit));height:calc(5 * var(--unit))}
+  .body{padding-block:1.35em 1em}
+  .body[data-view=Dashboard]{gap:1em}
+  .report{gap:1.32em}
+  .pieces{height:8.75em}
+}
+@media(max-width:1220px){
+  .body{padding-inline:1.5em}
+  .report-grid,.summary{gap:1.35em}
+  .numbers strong{font-size:2.35em}
+  .region-item{padding:0 .44em;gap:.34em}
+  .highlight{padding-inline:.76em}
+  .red-summary{padding:.8em;gap:.5em}
+  .piece{padding-inline:.54em}
+  .segmented button{padding-inline:.65em}
+}
+@media(max-width:1100px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  main{padding-left:1.45em}
+  aside{display:none}
+  .openMenu{display:grid}
+  header .searchbox{margin-right:auto;width:45%}
+  .open .scrim{display:block;background:#11091566;position:fixed;inset:0;z-index:10}
+  .open aside{display:grid;font-size:15px;position:fixed;inset:0 auto 0 0;width:min(310px,94vw);z-index:11;background:var(--rail);border-radius:0 2em 2em 0}
+}
+@media(max-width:960px){
+  .numbers .shift:last-child{display:none}
+  .region-item small{display:none}
+  .highlights,.metrics{gap:.5em}
+  .summary{gap:.8em;grid-template-columns:1.27fr 1.17fr 1fr}
+  .p0 strong{font-size:1.35em}
+}
+@media(max-width:900px){
+  #quota{--unit:14px}
+  .body{padding:1.32em}
+  .report-grid{grid-template-columns:minmax(0,1fr);gap:1.8em}
+  .summary{grid-template-columns:1.08fr 1fr;gap:1.2em}
+  .headline{grid-column:1/-1}
+  .numbers .shift:last-child,.region-item small{display:inline-flex}
+  .shares{display:grid;grid-template-columns:1fr 1fr;border-radius:1.5em}
+  .shares button:last-child{background:var(--surface)}
+  .shares button{min-width:0}
+  .red-summary{gap:1em;padding:1em}
+  .columns{min-height:10em}
+  .report-tools .actions{gap:.52em}
+  .heading{flex-wrap:wrap}
+
+  .thirds{grid-template-columns:1fr}
+  .thirds:has(.metric){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .halves{grid-template-columns:1fr}
+  .gauge{flex-direction:row;gap:24px}
+  .gauge>div:first-child{max-width:210px}
+  .gauge>div:last-child{width:auto}
+  .gauge .legend{font-size:14px}
+  .rank{margin:9px 0}
+  .card,.filters{border-radius:17px}
+}
+@media(max-width:655px){
+  #quota{--gap:13px;--pad:16px}
+  .thirds:has(.metric){grid-template-columns:minmax(0,1fr);gap:0;border-radius:18px;border:1px solid var(--line);background:var(--surface);padding:4px var(--pad)}
+  .thirds .metric{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:13px 0;border:0;border-radius:0}
+  .metric+.metric{border-top:1px solid var(--line)}
+  .metric .row{justify-content:flex-end;flex-direction:row-reverse;font-size:15px;gap:8px}
+  .metric .row svg{width:18px}
+  .metric small{font-size:12px;align-self:center}
+  .metric .num{grid-column:2;grid-row:1/3;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px}
+  .num strong{font-size:21px}
+  .plot{margin-left:43px}
+  .chartinfo .key{width:100%;gap:8px}
+  .bar:nth-last-child(n+6){display:none}
+  .xlabel{font-size:11px}
+  .bar:nth-last-child(3) .tooltip{left:50%;transform:translateX(-50%);right:auto}
+  .bar:nth-last-child(4) .tooltip{left:20%}
+  .sales .select{font-size:13px}
+  dialog:has(.sales){padding:10px}
+  dialog .sales{padding-inline:4px;border:none}
+  .chartinfo .legend{font-size:12px}
+  .tick span{font-size:11px;width:43px}
+  h2{font-size:17px}
+  .filters,.weights{grid-template-columns:1fr}
+  .tabs button{font-size:13px;padding-inline:9px}
+  .legend{font-size:13px}
+  .full .heading{flex-wrap:wrap;gap:5px}
+  .compact{width:108px;height:34px}
+  #sum{font-size:13px}
+  #allocate .actions{margin-left:auto}
+  #toast{top:14px}
+  .gauge{gap:16px}
+  .gauge .legend{font-size:12px}
+  .gauge>div:last-child>span{margin:4px 0}
+  .gauge>div:first-child b{font-size:18px}
+}
+
+@media(max-width:720px){
+  #quota{--unit:13px;padding:.34em}
+  header{height:5.2em}
+  main{padding:0 .7em .7em}
+  .body{padding:1.15em}
+  .highlight.inverse .row:first-child svg{display:none}
+  .profile,.pins .all-regions,.pins .chip:nth-of-type(4){display:none}
+  .toolbar h1{font-size:2.07em}
+  .headline h2{font-size:1.3em}
+  .summary{gap:1em}
+  .region-item{padding:0 .8em}
+  .tools{gap:.65em}
+  .theme-button{padding-inline:.85em}
+  header .searchbox{min-width:0;flex:1}
+  .report{gap:1.35em}
+  .red-summary{padding:.65em;gap:.6em}
+  .details{padding:0 1em}
+  .p0 strong{font-size:1.45em}
+}
+@media(max-width:590px){
+  #quota{--unit:14px;padding:0}
+  .shell{border-radius:0}
+  main{padding-inline:.55em}
+  .body{padding:1em .82em}
+  .body[data-view=Dashboard]{gap:.95em}
+  .theme-button span,.pins .chip:nth-of-type(n+3){display:none}
+  .tools .theme-button{width:3em;padding:0;font-size:1em}
+  header{gap:.53em}
+  .tools{gap:.53em}
+  header .searchbox{padding:0 .65em;font-size:.95em}
+  #results{width:min(76vw,340px)}
+  .toolbar{flex-wrap:wrap;min-height:auto}
+  .toolbar h1{font-size:1.8em}
+  .toolbar .actions{gap:.68em;font-size:.88em}
+  .toolbar .select{padding-inline:.7em}
+  .toolbar .select>svg:last-child{right:7px}
+  .toolbar .select select{padding-right:17px}
+  .summary,.widgets{grid-template-columns:minmax(0,1fr)}
+  .widgets{grid-template-rows:auto;gap:1em}
+  .headline{margin:.4em 0 .8em}
+  .numbers{gap:.4em;margin:.3em 0 .62em}
+  .numbers strong{font-size:2.16em}
+  .shift{font-size:.81em}
+  .highlights,.metrics{gap:.7em}
+  .highlight{padding:.78em 1em}
+  .highlight.inverse .row:first-child svg{display:block}
+  .share-row{flex-wrap:wrap;justify-content:flex-end}
+  .shares{flex-basis:100%;font-size:.87em}
+  .shares button{padding:.4em .6em .4em .3em;gap:.32em;height:2.8em}
+  .shares button>span:last-child{font-size:.88em}
+  .details{height:2.4em;font-size:.91em}
+  .region-item{padding:0 .95em;gap:.68em}
+  .columns{height:11em;flex:auto;gap:.52em}
+  .columns button span{font-size:.91em}
+  .mix>.row{flex-wrap:wrap;gap:.75em}
+  .mix-name>svg{display:none}
+  .segmented{font-size:.92em}
+  .mix-grid{flex-direction:column;gap:.6em}
+  .red-summary{width:100%;justify-content:center;padding:.85em;border-radius:0}
+  .red-summary>span{display:none}
+  .red-summary>div{display:grid;width:100%;grid-auto-flow:column;grid-template-rows:1fr 1fr;text-align:center}
+  .red-summary b+small{margin:0}
+  .histogram{flex:auto;height:10em;margin-left:.72em}
+  .histogram button small{font-size:.67em}
+  .region-grid,.no-compare .region-grid{grid-template-columns:1.4fr 1.04fr .93fr .9fr 1.65em;font-size:.91em;gap:.22em}
+  .region-grid>span:nth-child(5){display:none}
+  .summaryline{height:3.45em}
+  .insight{padding:.57em .7em 1.4em}
+  .tags{gap:.44em;flex-wrap:wrap}
+  .tags button{padding:.51em .63em;font-size:.81em}
+  .pieces{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;height:10.8em}
+  .piece{grid-area:auto;align-items:stretch;flex-direction:column;padding:.65em}
+  .piece strong{font-size:1em}
+  .piece em{color:var(--dim);font-weight:500}
+  .piece span{gap:.55em}
+  .card,.filters{padding:13px}
+  .card .actions{flex-wrap:wrap}
+  .card .row{flex-wrap:wrap}
+  .compare{margin-right:15px}
+  .xtick{font-size:10px}
+  .tabs button{font-size:12px;padding-inline:7px}
+  .comparison .key{gap:8px}
+}
+@media(max-width:450px){
+  .numbers .shift:last-child{display:none}
+  .tools .add{display:none}
+  .highlight.inverse .row:first-child svg{display:none}
+  .region-grid{font-size:.85em}
+  .region-grid .landscape{display:none}
+  .tags svg{display:none}
+  .toolbar h1{font-size:1.55em}
+  .switch{font-size:.91em}
+  .shares button>span:last-child{font-size:.82em}
+  .split-title{gap:.24em}
+}
+@media(max-width:382px){
+  #quota{--unit:13px}
+  .share-row .shares{grid-template-columns:1fr;font-size:1em}
+  .toolbar{gap:.55em}
+  .toolbar .actions{margin-left:auto}
+  .tags{gap:.31em}
+  .tags button{font-size:.77em}
+  .histogram button small{writing-mode:vertical-rl}
+  .histogram{margin-bottom:3.18em}
+  .split-title .shift:first-child{display:none}
+  .segmented{font-size:.83em}
+  .region-grid{font-size:.81em}
+  .piece strong{font-size:.95em}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+
+</style>
+</head>
+<body>
+<div id="quota"><noscript>Enable JavaScript to explore the dashboard.</noscript></div>
+<script type="module">
+// This component owns the responsive UI. Only model and import actions need a Python rerun.
+export default function workspace({parentElement, data: d, setTriggerValue}) {
+  const root = parentElement.querySelector('#quota')
+  const $ = selector => root.querySelector(selector)
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))
+  const icon = (name, size=19) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d.icons[name]}</svg>`
+  const button = (action, name, title, cls='round') => `<button class="${cls}" data-act="${action}" title="${title}" aria-label="${title}">${icon(name)}</button>`
+  const fmt = (v,n=0) => v==null ? '—' : v.toLocaleString('en-US',{maximumFractionDigits:n, minimumFractionDigits:n})
+  const money = (v,n=0) => v==null ? '—' : '$'+fmt(v,n)
+  const short = v => v>=1e6 ? money(v/1e6,2)+'M' : v>=1e3 ? money(v/1e3,1)+'K' : money(v)
+  const pct = (v,n=1) => v==null ? '—' : fmt(v,n)+'%'
+  const quarter = q => 'Q'+Math.ceil(Number(q.slice(5,7))/3)+' '+q.slice(0,4)
+  const label = key => key.replaceAll('_',' ').replace(/^\w/, c=>c.toUpperCase())
+  const sum = (rows,k) => rows.reduce((s,r)=>s+(r[k]||0),0)
+  const delta = (v,old) => old ? (v/old-1)*100 : null
+  const colors = ['var(--accent)','var(--secondary)','var(--neutral)']
+  const names = ['On target','Near target','Below 80%']
+  const band = r => r.attainment_pct==null ? -1 : r.achieved ? 0 : r.attainment_pct>=80 ? 1 : 2
+  const counts = names.map((_,i)=>d.rows.filter(r=>band(r)===i).length)
+  const total = counts.reduce((a,b)=>a+b,0)
+  const history = d.history.filter(r=>r.quarter_start<=d.quarter)
+  const latest = history.length-1
+  const actual = sum(d.rows,'actual_sales')
+  const previous = sum(d.rows,'lag_1_sales')
+  const priorGoal = latest>1 ? d.coverage[latest-2].sales*1.05 : null
+  const attainment = actual/d.goal*100
+  const regions = [...new Set(d.rows.map(r=>r.region))].sort()
+  const ranking = regions.map(region=>{
+    const group = d.rows.filter(r=>r.region===region)
+    return {region,sales:sum(group,'actual_sales'),goal:sum(group,'target')}
+  }).sort((a,b)=>b.sales-a.sales)
+  const nav = {Dashboard:'layout-grid', Analytics:'chart-column', Allocation:'layers', Forecasts:'chart-line',
+    Fairness:'scale', Backtesting:'history', 'Data quality':'database', Assistant:'sparkles', Settings:'settings'}
+  const pages = Object.keys(nav)
+  const diag = d.diagnostics
+  const alerts = d.rows.filter(r=>r.review_flag.startsWith('REVIEW'))
+  const custom = 'Custom'
+  const preset = Object.keys(d.presets).find(k=>Object.keys(d.weights).every(f=>d.presets[k][f]===d.weights[f])) || custom
+  const ui = {page:pages.includes(d.page)?d.page:'Dashboard', region:'All regions', period:'Quarterly',
+    status:'All', query:'', order:'Attainment', start:0, rank:0, dark:localStorage.getItem('quota-theme')==='dark'}
+  const selected = (id,options,value,ico='',title='') => `<label class="select">${ico?icon(ico,16):''}<select aria-label="${esc(title||label(id))}" id="${id}">${options.map(opt=>{
+    const [v,text]=Array.isArray(opt)?opt:[opt,opt]
+    return `<option value="${esc(v)}" ${value===v?'selected':''}>${esc(text)}</option>`
+  }).join('')}</select>${icon('chevron-down',16)}</label>`
+  const section = (name,content,extra='',cls='') => `<section class="card ${cls}"><div class="row heading"><h2>${name}</h2>${extra}</div>${content}</section>`
+  const legend = (name,color) => `<span class="legend"><i style="background:${color}"></i>${esc(name)}</span>`
+  const note = text => `<p class="note">${text}</p>`
+  const metric = (name,value,foot,ico) => `<section class="card metric">
+    <div class="row"><span>${name}</span>${icon(ico,22)}</div>
+    <div class="num"><strong>${value}</strong></div><small>${foot}</small></section>`
+  const kpis = (...items)=>`<div class="thirds">${items.join('')}</div>`
+  const source = d.source==='standalone_synthetic'?'Synthetic data':'Project 1 · sfe_v1'
+  const top = [...d.rows].sort((a,b)=>b.actual_sales-a.actual_sales)
+  const best = [...d.rows].sort((a,b)=>(b.attainment_pct??-1)-(a.attainment_pct??-1))[0]
+  const accent = 'var(--accent)'
+  const report = {expanded:ranking[1]?.region||ranking[0]?.region, start:0, compare:true,
+    list:'Sales', bars:'Attainment', metric:'Sales', descending:true}
+  const savedPages = key=>JSON.parse(localStorage.getItem(key)||'[]').filter(p=>pages.includes(p))
+  const favorites=savedPages('quota-starred')
+  const recent=savedPages('quota-recent')
+  const remember = (key,list)=>localStorage.setItem(key,JSON.stringify(list))
+  const ratio = (v,den)=>den?v*100/den:null
+  const place = (region)=>regions.indexOf(region)
+  const rIcon = region=>icon(['globe','compass','map','crosshair','map-pin','route'][place(region)%6]||'map',18)
+  // Small, consistent landscape badges distinguish synthetic regions and territories.
+  function badge(region){
+    const i=place(region)
+    return `<span class="landscape land-${i%6}" aria-hidden="true"><svg viewBox="0 0 40 40">
+      <circle cx="${i%2?14:27}" cy="14" r="6" fill="#fff6cc"/>
+      <path fill="var(--far)" d="M0 23 10 11 18 20 26 13 40 24V40H0Z"/>
+      <path fill="var(--near)" d="M0 17Q10 26 23 23L40 16V40H0Z"/>
+      <path fill="var(--water)" d="M0 24Q17 26 40 22V40H0Z"/>
+      <path fill="none" stroke="#fff" stroke-opacity=".62" d="M7 28h12m-3 3h12m-6-5h11"/>
+      <path fill="var(--near)" d="M0 29 10 34 19 36 40 27V40H0Z"/></svg></span>`
+  }
+  function sidebar(){
+    const link = (p,name=p,count='')=>`<button data-page="${p}" class="navitem ${ui.page===p?'active':''}" ${ui.page===p?'aria-current="page"':''}>${name}${count?`<em>${count}</em>`:''}</button>`
+    const shortcut=(p,ico)=>`<button class="round ${ui.page===p?'current':''}" data-page="${p}" aria-label="${p}" title="${p}">${icon(ico,22)}</button>`
+    return `<aside><div class="rail"><button data-page="Dashboard" class="logo" aria-label="QuotaPlan home">Q</button>
+      ${shortcut('Analytics','chart-no-axes-combined') }${shortcut('Dashboard','blocks') }${shortcut('Forecasts','file-text') }${shortcut('Allocation','command') }${shortcut('Fairness','chart-pie')}
+      <div class="spacer"></div>${shortcut('Assistant','message-circle') }${shortcut('Settings','settings') }</div>
+      <div class="tree"><button class="brand" data-act="workspace">QuotaPlan ${icon('chevron-down',16)}</button>
+      <nav><button data-act="starred" class="quick">${icon('star',16)}Starred</button>
+      <button data-act="recent" class="quick">${icon('history',16)}Recent</button>
+      ${link('Analytics','Territories')}${link('Allocation','Quota planning')}
+      <details open><summary>Dashboard ${icon('chevron-down',16)}</summary>
+        <div class="branch">${link('Dashboard','Sales report')}
+        <details open><summary>Regions ${icon('chevron-down',16)}</summary>
+        <div class="branch">${regions.map(r=>`<button class="navitem" data-region="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+        </details></div>
+      </details>
+      <details open><summary>Reports ${icon('chevron-down',16)}</summary><div class="branch">
+        ${link('Forecasts','Forecasts',alerts.length)}${link('Fairness') }${link('Backtesting')}
+      </div></details>
+      <details open><summary>Workspace ${icon('chevron-down',16)}</summary><div class="branch">
+        ${link('Data quality') }${link('Assistant') }${link('Settings')}
+      </div></details></nav>
+      <button class="quick dataset" data-page="Data quality">${icon('database',15)}${source}</button></div>
+    </aside><button class="scrim" data-act="menu" aria-label="Close navigation"></button>`
+  }
+  function themeButton(){
+    const name=ui.dark?'Light mode':'Dark mode'
+    return `<button class="theme-button" aria-label="Switch to ${name.toLowerCase()}" title="Switch to ${name.toLowerCase()}" data-act="theme">${icon(ui.dark?'sun':'moon',18)}<span>${name}</span></button>`
+  }
+  function header(){
+    return `<header>
+      ${button('menu','menu','Open navigation','round openMenu')}
+      <div class="searchbox">${icon('search',19)}<input id="search" placeholder="Try searching “forecasts”" type="search" aria-label="Search pages, territories and regions" autocomplete="off"><div id="results" hidden></div></div>
+      <div class="tools">${themeButton()}
+      <button class="profile" aria-label="Workspace menu" title="Workspace menu" data-act="workspace">${icon('menu',18)}${badge('West')}</button>
+      <button class="round add" data-page="Allocation" title="Create a quota plan" aria-label="Create a quota plan">${icon('plus',24)}</button></div>
+    </header>`
+  }
+  function starButton(){
+    const starred=favorites.includes(ui.page)
+    return button('star','star',starred?'Remove from starred':'Star this page','round'+(starred?' starred':''))
+  }
+  function toolbar(){
+    const home = ui.page==='Dashboard'
+    const title=home?'Sales report':ui.page
+    return `<div class="row report-tools"><div class="actions pins">
+      ${button('pick','plus','Choose a region')}
+      ${ranking.slice(0,3).map(r=>`<button class="chip" data-pick="${esc(r.region)}">${badge(r.region)}${esc(r.region)}</button>`).join('')}
+      <button class="all-regions" title="All territories" aria-label="All territories" data-page="Analytics"><span>Q</span></button>
+      </div><div class="actions">
+      ${button('alerts','bell','Review alerts','round'+(alerts.length?' marked':''))}
+      ${button('export','download','Export data')}
+      ${starButton()}
+      </div></div>
+      <div class="toolbar row"><h1>${title}</h1><div class="actions">
+      ${home?`<button class="switch" data-act="compare" role="switch" aria-checked="${report.compare}" title="Compare to prior quarter"><i></i>Compare</button>`:''}
+      ${selected('quarter',d.quarters.slice(1).reverse().map(q=>[q,quarter(q)]),d.quarter,'calendar-days','Target quarter')}
+      </div></div>`
+  }
+  function change(value,unit='%'){
+    if(!report.compare||value==null) return ''
+    return `<span class="shift">${icon(value<0?'chevrons-down':'chevrons-up',15)}${fmt(Math.abs(value),1)}${unit}</span>`
+  }
+  function headline(){
+    const [whole,cents]=money(actual,2).split('.')
+    const lead=(label,r,value,style)=>`<button class="highlight ${style}" data-id="${esc(r.territory_id)}">
+      <span class="row">${label} ${style?icon('star',15):''}</span><strong>${value}</strong>
+      <span class="row"><span>${badge(r.region)}${esc(r.territory_id)}</span>${icon('chevron-right',16)}</span></button>`
+    const box=(label,value,action,sub,cls='')=>`<button class="tile ${cls}" ${action}>${label}<b>${value}</b>${sub||'<span>View</span>'}</button>`
+    return `<div class="summary">
+      <div class="headline"><h2><button data-act="history" title="View quarterly and yearly sales">Total sales ${icon('arrow-up-right',16)}</button></h2><div class="numbers"><strong>${whole}<span>.${cents}</span></strong>
+        ${change(delta(actual,previous))}${report.compare?`<span class="shift">${actual<previous?'−':'+'}${money(Math.abs(actual-previous))}</span>`:''}</div>
+        <small>${report.compare?`vs. ${money(previous,2)} &nbsp; ${quarter(d.quarters[latest-1])}`:`${quarter(d.quarter)} · ${d.rows.length} territories`}</small></div>
+      <div class="highlights">${lead('Top sales',top[0],money(top[0].actual_sales),'') }${lead('Best attainment',best,pct(best.attainment_pct),'inverse')}</div>
+      <div class="metrics">
+      ${box('Territories',d.rows.length,'data-page="Analytics"',`<span>${regions.length} regions</span>`)}
+      ${box('Quota',short(d.goal),'data-page="Allocation" title="National quota vs. prior default quota"',change(delta(d.goal,priorGoal)),'selected')}
+      ${box('Attainment',pct(attainment),'data-act="bands"',`<span>${counts[0]}/${total} hit</span>`)}
+      </div>
+    </div>`
+  }
+
+  function shares(){
+    const items=ranking.slice(0,3)
+    if(ranking.length>3) items.push({region:'Other',sales:sum(ranking.slice(3),'sales')})
+    return `<div class="share-row"><div class="shares">${items.map(({region,sales})=>`<button
+      ${region==='Other'?'data-act="pick"':`data-pick="${esc(region)}"`} title="${esc(region)} sales" style="flex-grow:${sales/actual||1}">
+      ${region==='Other'?'<span class="other">Q</span>':badge(region)}${money(sales)} <span>${pct(ratio(sales,actual),2)}</span></button>`).join('')}</div>
+      <button class="details" data-page="Analytics">Details</button></div>`
+  }
+  function picker(id,items,value){
+    return `<div class="picker">${esc(value)}${icon('list-filter',15)}<select id="${id}" aria-label="${id==='listBy'?'Rank regions by':'Bar chart metric'}">${items.map(v=>`<option ${v===value?'selected':''}>${v}</option>`).join('')}</select></div>`
+  }
+  const measure = (r,m)=>m==='Quota'?r.goal:m==='Attainment'?ratio(r.sales,r.goal):r.sales
+  const display = (v,m)=>m==='Attainment'?pct(v):money(v)
+  function regionList(){
+    const rows=[...ranking].sort((a,b)=>(measure(b,report.list)-measure(a,report.list))*(report.descending?1:-1))
+    return `<section class="block region-list"><div class="row">
+      <button data-act="sort" aria-label="Reverse region ranking" title="Reverse region ranking">${icon('align-left',20)}${icon(report.descending?'chevron-down':'chevron-up',15)}</button>
+      ${picker('listBy',['Sales','Quota'],report.list)}</div>
+      <div class="list-items">${rows.slice(0,4).map(r=>`<button class="region-item" data-pick="${esc(r.region)}">
+        <span class="sym sym${place(r.region)}">${rIcon(r.region)}</span><span>${esc(r.region)}</span>
+        <b>${money(measure(r,report.list))}</b><small>${pct(ratio(measure(r,report.list),report.list==='Sales'?actual:d.goal),0)}</small></button>`).join('')}</div>
+    </section>`
+  }
+  function regionBars(){
+    const rows=ranking.slice(0,5)
+    const metric=report.bars
+    const max=Math.max(1,...rows.map(r=>measure(r,metric)))
+    return `<section class="block region-bars"><div class="row">${icon('chart-no-axes-column',21)}
+      ${picker('barsBy',['Attainment','Sales','Quota'],metric)}</div>
+      <div class="columns">${rows.map(r=>`<button data-pick="${esc(r.region)}" title="${esc(r.region)} · ${display(measure(r,metric),metric)}"
+      style="height:${Math.max(24,measure(r,metric)/max*100)}%">${rIcon(r.region)}<span>${metric==='Attainment'?pct(measure(r,metric),0):short(measure(r,metric))}</span></button>`).join('')}</div>
+      <button class="bar-caption" data-act="pick"><small>${metric}</small>by region ${icon('chevron-down',15)}</button>
+    </section>`
+  }
+
+
+  function mix(){
+    const region=report.mixRegion||ranking[0].region
+    const rows=top.filter(r=>r.region===region)
+    const metrics={Sales:'actual_sales',Quota:'target'}
+    if(diag.n_posterior_draws) metrics.Forecast='forecast_median'
+    const key=metrics[report.metric]
+    const values=rows.map(r=>r[key]||0)
+    const peak=Math.max(1,...values)
+    const sales=sum(rows,'actual_sales'), goal=sum(rows,'target')
+    return `<section class="block mix">
+      <div class="row"><div class="mix-name">${rIcon(region)}<div><small>Territories</small>
+        <div class="picker">${esc(region)}${icon('chevron-down',14)}<select id="mixRegion" aria-label="Chart region">${regions.map(n=>`<option ${n===region?'selected':''}>${esc(n)}</option>`).join('')}</select></div></div></div>
+      <div class="segmented">${Object.keys(metrics).map(k=>`<button data-metric="${k}" aria-pressed="${report.metric===k}">${k}</button>`).join('')}</div></div>
+      <div class="mix-grid"><div class="red-summary"><span>${quarter(d.quarter)}</span><div>
+        <small>Sales</small><b>${money(sales)}</b><small>Quota</small><b>${money(goal)}</b><small>Attainment</small><b>${pct(ratio(sales,goal))}</b></div></div>
+        <div class="histogram">${[0,1,2,3].map(n=>`<span class="gridline" style="bottom:${n*30}%">${short(peak*n/3)}</span>`).join('')}
+        ${rows.map((r,i)=>`<button data-id="${esc(r.territory_id)}" title="${esc(r.territory_id)} · ${money(values[i],2)}" style="height:${values[i]/peak*90}%">
+          ${i%3===0?`<span>${short(values[i])}</span>`:''}<small>${esc(r.territory_id)}</small></button>`).join('')}</div>
+      </div></section>`
+  }
+
+  function trend(region){
+    const points=history.map(row=>row[region]||0)
+    const average=history.map(row=>regions.reduce((s,r)=>s+(row[r]||0),0)/regions.length)
+    const low=Math.min(...points,...average), high=Math.max(...points,...average)
+    const x=i=>i*500/(points.length-1)
+    const y=v=>63-(v-low)/(high-low||1)*56
+    const path=values=>values.map((v,i)=>`${x(i)},${y(v)}`).join(' ')
+    const first=quarter(history[0].quarter_start)
+    return `<div class="trend">
+      <div class="row"><b>Sales trend</b><button data-region="${esc(region)}" title="Open territory analytics">View details ${icon('arrow-up-right',16)}</button></div>
+      <div class="trend-key"><span>${first}</span><span>Regional average</span><span>${quarter(d.quarter)}</span></div>
+      <div class="trend-plot">
+        <svg viewBox="0 0 500 70" preserveAspectRatio="none" aria-label="${esc(region)} sales and mean sales per region">
+          <polyline points="${path(average)}" stroke="var(--secondary)" stroke-dasharray="3 3" fill="none" vector-effect="non-scaling-stroke"/>
+          <polyline points="${path(points)}" stroke="${accent}" stroke-width="1.75" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        </svg>
+        ${points.map((v,i)=>`<button data-quarter="${history[i].quarter_start}" style="left:${x(i)/5}%;top:${y(v)/.7}%" aria-label="${quarter(history[i].quarter_start)} sales ${money(v)}"><span>${quarter(history[i].quarter_start)} · ${money(v)}</span></button>`).join('')}
+      </div>
+      <div class="ribbon">${[.18,.54,.87].map((part,i)=>`<i style="left:${part*100}%">${icon(['trending-up','circle-check','target'][i],13)}</i>`).join('')}</div>
+    </div>`
+  }
+  function insight(r,rows){
+    const parts=fields.map((key,i)=>({
+      name:['History','Potential','Growth','Capacity'][i],symbol:['history','target','trending-up','users'][i],
+      amount:sum(rows,'share_'+key)*d.allocation.effective_weights[key]*d.goal
+    })).sort((a,b)=>b.amount-a.amount)
+    return `<div class="insight">
+      <div class="tags">
+        <button data-id="${esc(rows[0].territory_id)}">Top sales · ${esc(rows[0].territory_id)} ${icon('star',13)}</button>
+        <button data-region="${esc(r.region)}">${rows.length} territories ${icon('users',14)}</button>
+        <button data-focus="${esc(r.region)}">${rows.filter(item=>item.achieved).length} on target ${icon('target',14)}</button>
+      </div>
+      <div class="row split-title"><b>Quota breakdown</b><span title="Regional quota and share of the national plan"><span class="shift">${pct(ratio(r.goal,d.goal))} of plan</span><span class="shift">${money(r.goal)}</span></span></div>
+      <div class="pieces">${parts.map((p,i)=>`<button class="piece p${i}" data-page="Allocation" title="Edit allocation · ${p.name} ≈ ${money(p.amount)}">
+        <span>${icon(p.symbol,17)}${p.name}</span><strong>${pct(ratio(p.amount,r.goal))} <em>${money(p.amount)}</em></strong>
+      </button>`).join('')}</div>${trend(r.region)}
+    </div>`
+  }
+  function regional(){
+    const rows=ranking.slice(report.start,report.start+3)
+    return `<section class="regional ${report.compare?'':'no-compare'}">
+      <div class="region-grid labels"><span>Region</span><span>Sales</span><span>Hit / Total</span><span>Attained</span><span>vs. prior</span><span></span></div>
+      ${rows.map(r=>{
+        const group=top.filter(row=>row.region===r.region)
+        const expanded=report.expanded===r.region
+        const diff=delta(r.sales,sum(group,'lag_1_sales'))
+        return `<div class="regional-row ${expanded?'expanded':''}">
+          <button class="region-grid summaryline" data-expand="${esc(r.region)}" aria-expanded="${expanded}">
+            <span>${badge(r.region)}${esc(r.region)}</span><span>${money(r.sales)}</span>
+            <span><i>${group.filter(row=>row.achieved).length}</i><i>${group.length}</i></span>
+            <span>${pct(ratio(r.sales,r.goal))}</span><span>${report.compare?pct(diff):'—'}</span>
+            <span>${icon(expanded?'chevron-up':'chevron-down',15)}</span>
+          </button>${expanded?insight(r,group):''}</div>`
+      }).join('')}
+      ${ranking.length>3?`<button class="more" data-act="more">${report.start?'Previous':'More'} regions ${icon(report.start?'chevron-left':'chevron-right',15)}</button>`:''}
+    </section>`
+  }
+
+  function dashboard(){
+    return `<div class="report">${headline()}${shares()}<div class="report-grid">
+      <div class="widgets">${regionList()}${regionBars()}${mix()}</div>${regional()}</div></div>`
+  }
+  function showRegion(name){
+    if(ui.page!=='Dashboard') return go('Analytics',{region:name})
+    report.start=Math.floor(ranking.findIndex(r=>r.region===name)/3)*3
+    report.expanded=name
+    report.mixRegion=name
+    $('.report').outerHTML=dashboard()
+    $('.expanded')?.scrollIntoView({block:'nearest',behavior:'smooth'})
+  }
+
+
+  function chart(){
+    // Combine directional regions for a compact comparison, preserving the source totals.
+    const groups = [
+      ['Western',regions.filter(r=>/west$/i.test(r) && r!=='Midwest')],
+      ['Eastern',regions.filter(r=>/east$/i.test(r))],
+      ['Midwest',regions.filter(r=>!/(west|east)$/i.test(r)||r==='Midwest')]
+    ]
+    if (groups[2][1].some(r=>r!=='Midwest')) groups[2][0]='Other'
+    const annual = ui.period==='Yearly'
+    const buckets = {}
+    for(const row of history.slice(annual?0:-8)){
+      const key=annual?row.quarter_start.slice(0,4):quarter(row.quarter_start)
+      const values = buckets[key] ||= [0,0,0]
+      groups.forEach(([,keys],i)=>values[i]+=keys.reduce((acc,k)=>acc+row[k],0))
+    }
+    const bars=Object.entries(buckets)
+    const peak=Math.max(1,...bars.map(([,v])=>v.reduce((a,b)=>a+b)))
+    const scale = 10**Math.floor(Math.log10(peak/4))
+    const step = Math.ceil(peak/4/scale)*scale
+    const ticks = [4,3,2,1,0].map(i=>`<div class="tick" style="bottom:${i*25}%"><span>${short(i*step).replace(/\.0+(?=[KM])/,'')}</span></div>`).join('')
+    const columns = bars.map(([key,vals],index)=>`<button class="bar" aria-label="${key} · ${vals.map((v,i)=>groups[i][0]+' '+money(v)).join(', ')}">
+      <span class="stack" style="animation-delay:${index*42}ms">${vals.map((v,i)=>`<i style="height:${v/step*25}%;background:${colors[i]}"></i>`).join('')}</span>
+      <span class="xlabel">${key.replace(' 20'," ’")}</span>
+      <span class="tooltip"><b>${key}</b>${vals.map((v,i)=>`<span class="row">${legend(groups[i][0],colors[i])}${money(v)}</span>`).join('')}</span></button>`).join('')
+    const info = groups.map(([name,keys])=>name+' includes '+keys.join(', ')).join('. ')
+    return section('Sales overview',`<div class="chartinfo"><div><small>${quarter(d.quarter)}</small><b>${short(actual)}</b></div><div><small>Prior quarter</small><b>${short(previous)}</b></div>
+      <div class="key" title="${esc(info)}">${groups.map(([n],i)=>legend(n,colors[i])).join('')}</div></div>
+      <div class="plot">${ticks}<div class="bars">${columns}</div></div>`,
+      selected('period',['Quarterly','Yearly'],ui.period,'calendar-days'),'sales')
+  }
+  function leaderboard(){
+    const list=ranking.slice(ui.rank,ui.rank+3)
+    return section('Sales by region',list.map((r,i)=>`<button data-region="${esc(r.region)}" class="rank"><span class="mini c${i}">${icon(['compass','map-pin','map'][i],16)}</span>
+      <span class="grow"><span class="row"><b>${esc(r.region)}</b>${pct(actual?r.sales/actual*100:null,2)}</span>
+      <span class="track"><i style="width:${actual?r.sales/actual*100:0}%"></i></span></span></button>`).join(''),
+      `<div class="pager">${button("rankprev","chevron-left","Previous regions","plain")}${1+ui.rank/3} of ${Math.ceil(ranking.length/3)}${button("ranknext","chevron-right","Next regions","plain")}</div>`,'leader')
+  }
+  function table(rows,columns=null,clickable=false) {
+    if(!rows?.length) return note('No rows match this selection.')
+    const cols = columns || Object.keys(rows[0]).map(k=>[label(k),k])
+    return `<div class="scroll"><table><thead><tr>${cols.map(([title])=>`<th>${esc(title)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(r=>`<tr ${clickable?'data-id="'+esc(r.territory_id)+'"':''}>${cols.map(([title,k,fn])=>
+        `<td>${clickable&&k==='territory_id'?`<button class="id" data-id="${esc(r[k])}">${esc(r[k])}</button>`:esc(fn?fn(r[k],r):r[k]??'—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+  }
+  const dollars = v=>money(v,0)
+  const percent = v=>pct(v,1)
+  const identity = [['Territory','territory_id'],['Region','region']]
+  const baseCols = [...identity,['Sales','actual_sales',dollars],['Quota','target',dollars],['Attainment','attainment_pct',percent]]
+  function filtered(){
+    const key = {'Sales':'actual_sales','Quota':'target','Attainment':'attainment_pct','Probability':'prob_achieve'}[ui.order]
+    return d.rows.filter(r=>
+      (ui.region==='All regions'||r.region===ui.region) &&
+      (ui.status==='All'||ui.status===names[band(r)]||(ui.status==='Flagged'&&alerts.includes(r))) &&
+      (r.territory_id+' '+r.region).toLowerCase().includes(ui.query.toLowerCase().trim())
+    ).sort((a,b)=>(b[key]??-1)-(a[key]??-1))
+  }
+  function listContent(){
+    const data=filtered()
+    const cols = ui.page==='Forecasts' ? [...identity,['Quota','target',dollars],['Median','forecast_median',dollars],
+          ['80% interval','pi80_low',(v,r)=>v==null?'—':money(v)+' – '+money(r.pi80_high)],
+          ['95% interval','pi95_low',(v,r)=>v==null?'—':money(v)+' – '+money(r.pi95_high)],
+          ['Chance of hitting quota','prob_achieve',v=>v==null?'—':pct(v*100)]]
+        : ui.page==='Allocation' ? [...identity,['Prior sales','lag_1_sales',dollars],['Benchmark','benchmark_target_rescaled',dollars],['Share','combined_share',v=>pct(v*100,2)],['Quota','target',v=>money(v,2)]]
+        : [...baseCols,['Growth needed','required_growth_pct',percent]]
+    const limit=10
+    return table(data.slice(ui.start,ui.start+limit),cols,true)+
+      `<div class="row foot"><small>${data.length?ui.start+1:0}–${Math.min(data.length,ui.start+limit)} of ${data.length} territories</small>
+      <div class="pager"><button data-act="prev" aria-label="Previous results" ${!ui.start?'disabled':''}>${icon('chevron-left')}</button>
+      <button data-act="next" aria-label="Next results" ${ui.start+limit>=data.length?'disabled':''}>${icon('chevron-right')}</button></div></div>`
+  }
+  // Both comparisons share the same axes. The diagonal marks a quota equal to the baseline.
+  function comparison(){
+    const forecast = ui.page==='Forecasts'
+    const key=forecast?'forecast_median':'lag_1_sales'
+    const rows=filtered().filter(r=>r[key]!=null)
+    const title=forecast?'Forecast vs. quota':'Prior sales vs. quota'
+    if(!rows.length) return ''
+    const max=Math.max(1,...rows.flatMap(r=>[r.target,r[key]]))
+    const step=10**Math.floor(Math.log10(max/4))
+    const limit=Math.ceil(max/4/step)*step*4
+    const pos=v=>(100*v/limit).toFixed(3)+'%'
+    const axis = [0,1,2,3,4].map(i=>{
+      const text=short(i*limit/4).replace(/\.0+(?=[KM])/,'')
+      return `<span class="tick" style="bottom:${i*25}%"><span>${text}</span></span><span class="xtick" style="left:${i*25}%">${text}</span>`
+    }).join('')
+    const labels=forecast?['Within range','Below 25%','Above 85%']:regions
+    const palette=forecast?colors:[...colors,'#388be7','#30a699','#cb548b']
+    const points=rows.map(r=>{
+      const index=forecast?(r.review_flag==='REVIEW_LOW_PROB'?1:r.review_flag==='REVIEW_HIGH_PROB'?2:0):regions.indexOf(r.region)
+      return `<button class="point" data-id="${esc(r.territory_id)}" style="left:${pos(r[key])};bottom:${pos(r.target)};background:${palette[index%palette.length]}" title="${esc(r.territory_id)} · ${money(r[key])} → ${money(r.target)}" aria-label="Inspect ${esc(r.territory_id)}"></button>`
+    }).join('')
+    return section(title,`<div class="key">${labels.map((n,i)=>legend(n,palette[i%palette.length])).join('')}</div>
+      <small>Quota</small><div class="plot compare">${axis}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path stroke="currentColor" stroke-dasharray="5 5" vector-effect="non-scaling-stroke" d="M0 100L100 0"/></svg>${points}</div>
+      <small class="axisname">${forecast?'Forecast median':'Previous quarter sales'}</small>`,icon('chart-no-axes-combined',20),'comparison')
+  }
+
+
+  function territories(){
+    const search=`<div class="searchbox compact">${icon('search',16)}<input type="search" id="find" aria-label="Search territories" placeholder="Search" value="${esc(ui.query)}"></div>`
+    const tabs=`<div class="tabs">${['All',...names,...(alerts.length?['Flagged']:[])].map(n=>`<button data-tab="${n}" class="${ui.status===n?'chosen':''}">${n}</button>`).join('')}</div>`
+    const filters=`<div class="filters">
+      <div><small>Region</small>${selected('region',['All regions',...regions],ui.region)}</div>
+      <div><small>Sort by</small>${selected('order',['Attainment','Sales','Quota',...(diag.n_posterior_draws?['Probability']:[])],ui.order)}</div>
+      <button data-act="reset" class="outline">Reset</button></div>`
+    return filters+(['Forecasts','Allocation'].includes(ui.page)?'<div id="compare">'+comparison()+'</div>':'')+section(ui.page==='Forecasts'?'Territory forecasts':'Territory performance',
+      tabs+`<div id="list">${listContent()}</div>`,search,'full')
+  }
+  function analytics(){
+    let offset=0
+    const parts=counts.map((n,i)=>{
+      const len=n/(total||1)*100
+      const line=n?`<path d="M10,96 A86,86 0 0 1 182,96" pathLength="100" fill="none" stroke="${colors[i]}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${Math.max(.01,len-6)} 110" stroke-dashoffset="-${offset+3}"/>`:''
+      offset+=len
+      return line
+    }).join('')
+    return kpis(
+      section('Quarterly sales',`<div class="amount"><small>Actual sales</small><strong>${money(actual)}</strong><small>Target ${money(d.goal)}</small></div>`,button('history','arrow-up-right','View sales history','plain')),
+      section('Attainment',`<div class="gauge"><div><svg viewBox="0 0 192 105">${parts}</svg><b>${total}<small>Territories</small></b></div>
+      <div>${names.map((n,i)=>`<span>${legend(n,colors[i])} <b>${counts[i]}</b></span>`).join('')}</div></div>`,icon('users',22)),
+      leaderboard())+territories()
+  }
+
+  const fields = ['historical_sales','market_potential','growth_opportunity','capacity']
+  const fullApp = '<a href="https://quotaplan-sdr-ss.streamlit.app/" target="_blank" rel="noopener">Open the full Streamlit app ↗</a>'
+  function allocation(){
+    const form=`<form id="allocate"><div class="halves">
+      <label>National quota (USD)<input type="number" min="0.01" step="0.01" id="goal" value="${d.goal}" required></label>
+      <div>Weight preset${selected('preset',[...Object.keys(d.presets),custom].map(k=>[k,k==='proposed_default'?'Proposed default':label(k)]),preset)}</div></div>
+      <div class="weights">${fields.map(k=>`<label><span class="row">${label(k)}<output>${+(d.weights[k]*100).toFixed(2)}%</output></span>
+      <input type="range" min="0" max="100" step=".5" id="${k}" value="${d.weights[k]*100}"></label>`).join('')}</div>
+      <div class="row wrap"><span id="sum">Total weight · 100%</span><div class="actions">
+      <button type="button" class="outline" data-act="defaults">Reset</button><button class="primary" id="apply">Apply plan</button></div></div></form>`
+    const savedForm = d.staticDemo && `<div class="row wrap"><b>Weight preset</b>
+      ${selected('scenario',Object.keys(d.presets).map(k=>[k,label(k).replaceAll('_',' ')]),preset)}</div>
+      <div class="weights">${fields.map(k=>`<div class="row">${label(k)}<b>${pct(d.weights[k]*100,1)}</b></div>`).join('')}</div>
+      ${note('Compare five saved plans at the same national quota. For custom amounts and weights, use Streamlit.')} ${fullApp}`
+    return section('Allocation simulator',savedForm||form,icon('sliders-horizontal',21))+
+      kpis(metric('National quota',money(d.goal,2),'Current plan','target'),metric('Allocated',money(d.allocation.post_round_total,2),d.allocation.reconciled?'Reconciled to the cent':'Check totals','circle-check'),
+      metric('Eligible territories',d.allocation.eligible_territories,'Across '+regions.length+' regions','map-pin'))+territories()
+  }
+
+  function forecasts(){
+    if(d.demoMode && !diag.n_posterior_draws) return section('Bayesian forecast',note('There is no saved forecast for this quarter.'))+territories()
+    if(!diag.n_posterior_draws) return section('Bayesian forecast',note(esc(diag.reason||'No saved forecast for '+quarter(d.quarter)+'. Run the model to calculate intervals and quota probabilities. This can take several minutes.'))+
+      '<button class="primary" data-act="fit">Run forecast</button>')+territories()
+    return kpis(metric('Posterior draws',fmt(diag.n_posterior_draws),(diag.bundled_demo?'Saved demo':diag.mode)+' · '+diag.chains+' chains · '+diag.n_train_rows+' rows','chart-line'),
+      metric('Targets to review',alerts.length,'Below 25% or above 85% probability','flag'),
+      metric('Max R-hat',diag.max_rhat??'—',diag.divergences+' divergences · min ESS '+Math.floor(Math.min(diag.min_ess_bulk,diag.min_ess_tail)),'radio'))+
+      (!diag.stable?'<div class="warning">'+icon('circle-alert')+'The model has a convergence warning. Treat these forecasts and review flags as preliminary.</div>':'')+territories()
+  }
+  function fairness(){
+    const f=d.fairness
+    if(f.status!=='OK') return section('Fairness diagnostics',note(esc(f.reason)))
+    return kpis(metric('Mean attainment',pct(f.overall_mean_attainment_pct,2),'Equal weight per territory','users'),
+      metric('Achievement rate',pct(f.overall_achievement_rate_pct),'Territories hitting quota','target'),
+      metric('Regional gap',fmt(f.max_regional_mean_gap_pct,2)+' pp','Highest minus lowest mean','scale'))+
+      section('Regional fairness',table(f.group_summary,[['Region','region'],['Territories','n'],['Mean','mean_attainment_pct',percent],
+      ['Median','median_attainment_pct',percent],['Achieved','achievement_rate_pct',percent],['Difficulty','mean_target_difficulty']])+note(esc(f.interpretation_note)))+
+      section('Statistical tests',table([{test:'ANOVA',stat:f.anova.f_stat,p:f.anova.p_value},{test:'Kruskal–Wallis',stat:f.kruskal_wallis.h_stat,p:f.kruskal_wallis.p_value}],
+        [['Test','test'],['Statistic','stat'],['p-value','p']]))+
+      section('Regression coefficients',f.regression?.coefficients?table(f.regression.coefficients):note(esc(f.regression?.reason||'Insufficient data')))
+  }
+  function backtesting(){
+    const b=d.backtest
+    const results = b.status==='OK'?section('Forecast accuracy',note(b.n_evaluated_quarters+' holdout quarters · '+quarter(b.evaluated_quarters[0])+' – '+quarter(b.evaluated_quarters.at(-1))+' · Default weights')+
+      table(b.forecast_accuracy,[['Model','model'],['Average MAE','avg_mae',v=>money(v,2)],['Average WAPE','avg_wape_pct',percent]]))+
+      section('Quota comparison',table(b.quota_method_comparison,[['Method','method',label],['Mean attainment','mean_attainment_pct',percent],['Std. deviation','std_attainment_pct',percent],['Regional gap (pp)','regional_mean_gap_pct'],['Achievement','achievement_rate_pct',percent]])+note(b.note)):note(esc(b.reason))
+    return results+section('Weight sensitivity · '+quarter(d.quarter),table(d.sensitivity,[['Preset','preset',label],['Std. deviation','std_attainment_pct',percent],['Regional gap (pp)','regional_mean_gap_pct'],['Median growth needed','median_required_growth_pct',percent]]))
+  }
+
+  function dataQuality(){
+    const preview=d.preview
+    return kpis(metric('Territories',d.rows.length,source,'map'),metric('Territory quarters',fmt(sum(d.coverage,'rows')),d.quarters.length+' quarters','calendar-days'),
+      metric('Unassigned targets',pct(d.missing),'In the input data','target'))+
+      section('Data source',(d.demoMode ? note('The public demo uses synthetic data and saved Bayesian forecasts for each quarter.') : `<div class="row wrap">${selected('source',[['auto','Automatic'],['synthetic','Standalone synthetic'],['sfe_v1','Project 1 · sfe_v1']],d.mode)}
+      <button class="primary" data-act="source">Load source</button></div>`+
+      note('This simulation uses pseudonymous territories and synthetic sales. Automatic mode uses the Project 1 export when available. Changing source resets the plan.'))+
+      `<details><summary>Source manifest</summary><pre>${esc(JSON.stringify(d.manifest,null,2))}</pre></details>`)+
+      (d.staticDemo?section('Validate a file',note('CSV and Excel validation is available in Streamlit.')+fullApp):section('Validate a file',note('Preview a CSV or Excel file with territory, quarter and sales columns. Validation leaves your plan unchanged.')+
+      `<form id="upload" class="row wrap"><input id="file" aria-label="Territory file" type="file" accept=".csv,.xlsx" required><button class="primary">${icon('upload',16)}Validate file</button></form>`+
+      (preview?note(esc(preview.name)+' · '+preview.summary.accepted_rows+' accepted · '+preview.summary.rejected_rows+' rejected')+
+      `<details><summary>Column mapping</summary><pre>${esc(JSON.stringify(preview.mapping,null,2))}</pre></details>`+
+      (preview.rejected.length?'<button class="outline" data-act="rejects">Download rejected rows</button>'+table(preview.rejected.slice(0,10)):''):'')))
+      +section('Sales reconciliation',table(d.coverage,[['Quarter','quarter_start',quarter],['Rows','rows'],['Territories','territories'],['Sales','sales',dollars],['Assigned targets','assigned',dollars]]))
+  }
+
+  const questions=d.questions||['Which territories have the hardest targets?', 'Which regions miss targets?', 'How is previous sales volume associated with attainment?', 'What changes if market potential gets 40% weight?', 'Which targets warrant review?']
+  function assistant(){
+    const a=d.answer
+    return section('Planning assistant',note(d.staticDemo?'Choose a question to explore this plan.':'Choose a question or ask about the active plan. Answers use the project’s calculation rules.')+
+      `<div class="questions">${questions.map((q,i)=>`<button class="outline" data-question="${i}">${esc(q)}</button>`).join('')}</div>`+
+      (d.staticDemo?fullApp:`<form class="actions" id="ask"><input id="question" aria-label="Question" placeholder="Ask about quotas or attainment" required><button class="primary">${icon('send',17)}Ask</button></form>`),icon('sparkles',22))+
+      (a?section(esc(a.question),note(esc(a.answer.replace(/[\x60*]/g,'').replaceAll('_',' ')))+(['hardest_targets','review_flags'].includes(a.intent)?caveat:'')+(a.evidence?.length?table(a.evidence):'')):'')
+  }
+  function settings(){
+    return section('Appearance',`<div class="row">Theme ${selected('theme',['Light','Dark'],ui.dark?'Dark':'Light')}</div>`)+
+      section('Sales Planning',note(source+' · '+d.rows.length+' territories · USD')+
+      '<div class="actions"><button class="outline" data-page="Data quality">Manage data</button><button class="primary" data-page="Allocation">Edit plan</button></div>')
+  }
+
+
+  const views={Dashboard:dashboard, Analytics:analytics, Allocation:allocation, Forecasts:forecasts, Fairness:fairness, Backtesting:backtesting, 'Data quality':dataQuality, Assistant:assistant, Settings:settings}
+  function render(){
+    if(recent.includes(ui.page)) recent.splice(recent.indexOf(ui.page),1)
+    recent.unshift(ui.page)
+    remember('quota-recent',recent)
+    root.className=ui.dark?'dark':''
+    root.innerHTML=`<div class="shell">${sidebar()}<main>${header()}<div class="body" data-view="${ui.page}">${toolbar()}${views[ui.page]()}</div></main></div>
+      <dialog></dialog><div id="toast" hidden role="status"></div>`
+  }
+  let timer
+  function toast(text,permanent=false){
+    clearTimeout(timer)
+    const el=$('#toast')
+    el.textContent=text
+    el.hidden=false
+    if(!permanent) timer=setTimeout(()=>el.hidden=true,3400)
+  }
+  function submit(kind,args={}){
+    toast(kind==='fit'?'Running forecast… This may take a few minutes.':'Updating…',true)
+    $('.shell').inert=true
+    setTriggerValue('request',{kind,page:ui.page,...args})
+  }
+  function reset(){
+    Object.assign(ui,{region:'All regions',status:'All',query:'',order:'Attainment',start:0,rank:0})
+  }
+  function go(page,filters={}){
+    reset()
+    Object.assign(ui,{page},filters)
+    render()
+  }
+  function refreshTable(){
+    if($('#compare')) $('#compare').innerHTML=comparison()
+    $('#list').innerHTML=listContent()
+    root.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('chosen',el.dataset.tab===ui.status))
+  }
+  function dialog(title,html){
+    const modal=$('dialog')
+    modal.innerHTML=`<div class="row heading"><h2>${esc(title)}</h2>${button('close','x','Close','plain')}</div>${html}`
+    if(!modal.open) modal.showModal()
+  }
+  const caveat = diag.status==='CONVERGENCE_WARNING'?note('Forecasts are preliminary due to a convergence warning.'):''
+  function detail(id){
+    const r=d.rows.find(t=>t.territory_id===id)
+    const items=[['Sales',money(r.actual_sales,2)],['Quota',money(r.target,2)],['Attainment',pct(r.attainment_pct,2)],['Prior sales',money(r.lag_1_sales,2)],['Forecast median',money(r.forecast_median,2)],['Chance of hitting quota',r.prob_achieve==null?'—':pct(r.prob_achieve*100)]]
+    dialog(id+' · '+r.region,items.map(([k,v])=>`<div class="row detail"><span>${k}</span><b>${v}</b></div>`).join('')+caveat)
+  }
+  function exportRows(rows,name){
+    if(!rows?.length) return toast('No rows to export')
+    const keys=Object.keys(rows[0])
+    const cell=v=>{
+      const s=typeof v==='string' && /^[=+@\-\t\r]/.test(v)?"'"+v:String(v??'')
+      return '"'+s.replaceAll('"','""')+'"'
+    }
+    const csv=[keys,...rows.map(r=>keys.map(k=>r[k]))].map(row=>row.map(cell).join(',')).join('\r\n')
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}))
+    a.download=name+'-'+d.quarter+'.csv'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+    toast('CSV exported · '+rows.length+' rows')
+  }
+  function search(input){
+    const key=input.value.toLowerCase().trim()
+    const results=input.nextElementSibling
+    const links=pages.filter(p=>p.toLowerCase().includes(key)).map(p=>`<button data-page="${p}">${icon(nav[p])}${p}</button>`)
+    if(key){
+      regions.filter(r=>r.toLowerCase().includes(key)).forEach(r=>links.push(`<button data-region="${esc(r)}">${icon('map-pin')}${esc(r)}</button>`))
+      d.rows.filter(r=>r.territory_id.toLowerCase().includes(key)).slice(0,6).forEach(r=>links.push(`<button data-id="${esc(r.territory_id)}">${icon('target')}${esc(r.territory_id)} · ${esc(r.region)}</button>`))
+    }
+    results.innerHTML=links.join('')||note('No matching page or territory.')
+    results.hidden=false
+  }
+  function theme(){
+    ui.dark=!ui.dark
+    localStorage.setItem('quota-theme',ui.dark?'dark':'light')
+    root.classList.toggle('dark',ui.dark)
+    $('[data-act="theme"]').outerHTML=themeButton()
+    if($('#theme')) $('#theme').value=ui.dark?'Dark':'Light'
+  }
+  function weights(){
+    return Object.fromEntries(fields.map(k=>[k,Number($('#'+k).value)/100]))
+  }
+  function setWeights(values){
+    fields.forEach(k=>{
+      const input=$('#'+k)
+      if(values) input.value=values[k]*100
+      input.previousElementSibling.querySelector('output').textContent=input.value+'%'
+    })
+    const total=Object.values(weights()).reduce((a,b)=>a+b,0)
+    const invalid=Math.abs(total-1)>.0001
+    $('#sum').textContent='Total weight · '+pct(total,1)+(invalid?' · must equal 100%':'')
+    $('#sum').classList.toggle('bad',invalid)
+    $('#apply').disabled=invalid
+  }
+  function ask(question){
+    if(!diag.n_posterior_draws && /review|flag|exception/i.test(question)) return dialog('Forecast needed','Run a forecast for this quarter to check review flags.')
+    submit('ask',{question})
+  }
+  root.onsubmit=e=>{
+    e.preventDefault()
+    if(e.target.id==='allocate') submit('plan',{weights:weights(),goal:Number($('#goal').value)})
+    if(e.target.id==='ask') ask($('#question').value)
+    if(e.target.id==='upload'){
+      const file=$('#file').files[0]
+      const reader=new FileReader()
+      reader.onload=()=>submit('upload',{name:file.name,file:reader.result.split(',')[1]})
+      reader.onerror=()=>toast('Could not read file.')
+      reader.readAsDataURL(file)
+    }
+  }
+  root.oninput=e=>{
+    const input=e.target
+    if(input.id==='find'){ui.query=input.value; ui.start=0; refreshTable()}
+    if(input.id==='search') search(input)
+    if(fields.includes(input.id)){$('#preset').value=custom; setWeights()}
+  }
+  root.onchange=e=>{
+    const {id,value}=e.target
+    if(id==='scenario') submit('scenario',{preset:value})
+    if(id==='quarter') submit('quarter',{quarter:value})
+    if(id==='period'){
+      ui.period=value
+      $('.sales').outerHTML=chart()
+    }
+    if(id==='listBy'){report.list=value;$('.region-list').outerHTML=regionList()}
+    if(id==='barsBy'){report.bars=value;$('.region-bars').outerHTML=regionBars()}
+    if(id==='mixRegion'){report.mixRegion=value;$('.mix').outerHTML=mix()}
+    if(['region','order'].includes(id)){ui[id]=value;ui.start=0;refreshTable()}
+    if(id==='theme') theme()
+    if(id==='preset') setWeights(d.presets[value])
+  }
+  root.onkeydown=e=>{
+    if(e.key==='Escape'){$('#results').hidden=true;root.classList.remove('open')}
+    if(e.key==='Enter'&&e.target.id==='search') e.target.nextElementSibling.querySelector('button')?.click()
+  }
+  root.onclick=e=>{
+    const b=e.target.closest('button,tr[data-id]')
+    if(e.target.id!=='search') $('#results').hidden=true
+    if(e.target.id==='search') search(e.target)
+    if(!b) return
+    const {act,page,tab,band:idx,region,id,question}=b.dataset
+    if(b.dataset.pick){
+      $('dialog').close()
+      return showRegion(b.dataset.pick)
+    }
+    if(b.dataset.expand){
+      report.expanded=report.expanded===b.dataset.expand?null:b.dataset.expand
+      $('.regional').outerHTML=regional()
+      return
+    }
+    if(b.dataset.metric){
+      report.metric=b.dataset.metric
+      $('.mix').outerHTML=mix()
+      return
+    }
+    if(b.dataset.focus) return go('Analytics',{region:b.dataset.focus,status:names[0]})
+    if(b.dataset.quarter){
+      if(b.dataset.quarter===d.quarters[0]) return toast('The first quarter has no prior sales for setting a quota.')
+      if(b.dataset.quarter!==d.quarter) submit('quarter',{quarter:b.dataset.quarter})
+      return
+    }
+    if(page) return go(page)
+    if(id) return detail(id)
+    if(region) return go('Analytics',{region})
+    if(idx) return go('Analytics',{status:names[idx]})
+    if(tab){ui.status=tab;ui.start=0;return refreshTable()}
+    if(question) return ask(questions[question])
+    switch(act){
+      case 'compare':
+        report.compare=!report.compare
+        b.setAttribute('aria-checked',report.compare)
+        $('.report').outerHTML=dashboard()
+        break
+      case 'sort':
+        report.descending=!report.descending
+        $('.region-list').outerHTML=regionList()
+        break
+      case 'more':
+        report.start=report.start+3>=ranking.length?0:report.start+3
+        report.expanded=ranking[report.start].region
+        $('.regional').outerHTML=regional()
+        break
+      case 'pick':
+        dialog('Choose a region',`<div class="results">${ranking.map(r=>`<button data-pick="${esc(r.region)}">${badge(r.region)}${esc(r.region)} <small>${money(r.sales)}</small></button>`).join('')}</div>`)
+        break
+      case 'workspace':
+        dialog('QuotaPlan',note(source+' · '+d.rows.length+' territories')+`<div class="results">
+        <button data-page="Settings">${icon('settings')}Settings</button>
+        <button data-page="Data quality">${icon('database')}Manage data</button>
+        <button data-act="help">${icon('circle-help')}Planning guide</button></div>`)
+        break
+      case 'star':
+        if(favorites.includes(ui.page)) favorites.splice(favorites.indexOf(ui.page),1)
+        else favorites.unshift(ui.page)
+        remember('quota-starred',favorites)
+        b.outerHTML=starButton()
+        toast(favorites.includes(ui.page)?'Page starred':'Removed from starred')
+        break
+      case 'starred': case 'recent':{
+        const list=act==='starred'?favorites:recent
+        dialog(label(act),list.length?`<div class="results">${list.map(p=>`<button data-page="${p}">${icon(nav[p])}${p}</button>`).join('')}</div>`:note('Use the star at the top of a page to save it here.'))
+        break
+      }
+
+      case 'menu':root.classList.toggle('open');break
+      case 'theme':theme();break
+      case 'close':$('dialog').close();break
+      case 'alerts':
+        dialog('Review alerts',caveat+note(diag.n_posterior_draws?alerts.length+' territories are outside the 25–85% probability range.':'Run a forecast to see alerts for this quarter.')+
+        '<button class="primary" data-page="Forecasts">View forecasts</button>'+ (alerts.length?table(alerts,[...identity,['Probability','prob_achieve',v=>pct(v*100)]],true):''))
+        break
+      case 'history':
+        dialog('Sales history',chart())
+        break
+      case 'bands':
+        dialog('Territory performance',note('On target means sales reached at least 100% of quota. Near target covers 80% to under 100%. The remaining measured territories are below 80%.')+
+          `<div class="results">${names.map((n,i)=>`<button data-band="${i}">${legend(n,colors[i])}<span class="grow"></span>${counts[i]} · ${pct(ratio(counts[i],total))} ${icon('chevron-right',15)}</button>`).join('')}</div>`)
+        break
+      case 'help':
+        dialog('Planning guide',note('The default quota is 5% above prior-quarter sales. Allocation splits it by sales history, market potential, growth opportunity and capacity.')+
+        note('Choose a region to see its quota breakdown. The dashed trend line shows average sales across regions. Compare shows changes since the previous quarter.')+
+        note('Analytics shows territory results. Fairness compares regional means. Backtesting compares default methods on past quarters.')+caveat)
+        break
+      case 'rankprev': case 'ranknext':
+        ui.rank=(ui.rank+(act==='rankprev'?-3:3)+3*Math.ceil(ranking.length/3))%(3*Math.ceil(ranking.length/3))
+        $('.leader').outerHTML=leaderboard()
+        break
+      case 'prev':case 'next': ui.start+=act==='prev'?-10:10;refreshTable();break
+      case 'reset':go(ui.page);break
+      case 'defaults':$('#goal').value=d.defaultGoal;$('#preset').value='proposed_default';setWeights(d.presets.proposed_default);break
+      case 'fit':submit('fit');break
+      case 'source':submit('source',{mode:$('#source').value});break
+      case 'rejects':exportRows(d.preview.rejected,'rejected');break
+      case 'export':{
+        const datasets={'Data quality':d.coverage,Fairness:d.fairness.group_summary,Backtesting:d.backtest.per_quarter_forecast,Assistant:d.answer?.evidence}
+        exportRows(datasets[ui.page] || (ui.page==='Dashboard'?d.rows:filtered()),'quota-'+ui.page.toLowerCase().replaceAll(' ','-'))
+        break
+      }
+    }
+  }
+  render()
+  if(d.error) dialog('Could not update plan',note(esc(d.error)))
+  else if(d.notice) toast(d.notice)
+}
+
+const info={"mode":"synthetic","source":"standalone_synthetic","manifest":{"schema_version":"sfe_v1","seed":42,"currency":"USD","is_synthetic":true,"assigned_target_simulated":false,"date_range":{"quarter_start_min":"2021-01-01","quarter_start_max":"2024-10-01","n_quarters":16},"source":"standalone_synthetic_demo"},"quarters":["2021-01-01","2021-04-01","2021-07-01","2021-10-01","2022-01-01","2022-04-01","2022-07-01","2022-10-01","2023-01-01","2023-04-01","2023-07-01","2023-10-01","2024-01-01","2024-04-01","2024-07-01","2024-10-01"],"history":[{"quarter_start":"2021-01-01","Midwest":360592.34,"Northeast":402085.93,"Northwest":388538.22,"Southeast":415027.26,"Southwest":408698.15,"West":470321.59},{"quarter_start":"2021-04-01","Midwest":395959.78,"Northeast":442322.03,"Northwest":414162.52,"Southeast":475871.66,"Southwest":444832.12,"West":540096.13},{"quarter_start":"2021-07-01","Midwest":355335.81,"Northeast":438279.34,"Northwest":396866.28,"Southeast":429580.05,"Southwest":408702.86,"West":518399.39},{"quarter_start":"2021-10-01","Midwest":346080.28,"Northeast":431057.41,"Northwest":363273.67,"Southeast":452062.87,"Southwest":406429.15,"West":483438.14},{"quarter_start":"2022-01-01","Midwest":389081.17,"Northeast":456604.34,"Northwest":417241.17,"Southeast":484928.95,"Southwest":448351.16,"West":546225.9500000001},{"quarter_start":"2022-04-01","Midwest":390099.82,"Northeast":503326.53,"Northwest":433290.67,"Southeast":542397.23,"Southwest":518299.98,"West":585927.77},{"quarter_start":"2022-07-01","Midwest":391931.49,"Northeast":458523.01,"Northwest":407600.82,"Southeast":526562.04,"Southwest":459476.07,"West":582204.8},{"quarter_start":"2022-10-01","Midwest":358494.82,"Northeast":455648.43,"Northwest":400644.15,"Southeast":487471.45,"Southwest":463144.69,"West":529129.6},{"quarter_start":"2023-01-01","Midwest":403107.98,"Northeast":503195.03,"Northwest":432066.9,"Southeast":552823.77,"Southwest":506401.4300000001,"West":573710.99},{"quarter_start":"2023-04-01","Midwest":429152.55,"Northeast":534035.64,"Northwest":460414.94,"Southeast":614596.31,"Southwest":507576.25,"West":652940.36},{"quarter_start":"2023-07-01","Midwest":411299.29,"Northeast":534140.97,"Northwest":462581.78,"Southeast":567547.15,"Southwest":512441.75,"West":613670.96},{"quarter_start":"2023-10-01","Midwest":375660.99,"Northeast":475463.92,"Northwest":419966.76,"Southeast":542823.5900000001,"Southwest":459550.79,"West":578626.99},{"quarter_start":"2024-01-01","Midwest":426921.04,"Northeast":505839.07,"Northwest":478673.72,"Southeast":612525.17,"Southwest":553577.63,"West":707080.63},{"quarter_start":"2024-04-01","Midwest":451505.06,"Northeast":585086.0700000001,"Northwest":526138.33,"Southeast":651132.73,"Southwest":656633.3,"West":749100.95},{"quarter_start":"2024-07-01","Midwest":418871.57,"Northeast":562580.99,"Northwest":495086.5699999999,"Southeast":693955.6,"Southwest":612288.7,"West":712877.85},{"quarter_start":"2024-10-01","Midwest":372571.49,"Northeast":498254.77,"Northwest":441993.94,"Southeast":622523.32,"Southwest":539987.48,"West":625791.1799999999}],"coverage":[{"quarter_start":"2021-01-01","rows":50,"territories":50,"sales":2445263.4899999998,"assigned":0},{"quarter_start":"2021-04-01","rows":50,"territories":50,"sales":2713244.24,"assigned":0},{"quarter_start":"2021-07-01","rows":50,"territories":50,"sales":2547163.73,"assigned":0},{"quarter_start":"2021-10-01","rows":50,"territories":50,"sales":2482341.52,"assigned":0},{"quarter_start":"2022-01-01","rows":50,"territories":50,"sales":2742432.74,"assigned":0},{"quarter_start":"2022-04-01","rows":50,"territories":50,"sales":2973342.0,"assigned":0},{"quarter_start":"2022-07-01","rows":50,"territories":50,"sales":2826298.23,"assigned":0},{"quarter_start":"2022-10-01","rows":50,"territories":50,"sales":2694533.14,"assigned":0},{"quarter_start":"2023-01-01","rows":50,"territories":50,"sales":2971306.1,"assigned":0},{"quarter_start":"2023-04-01","rows":50,"territories":50,"sales":3198716.05,"assigned":0},{"quarter_start":"2023-07-01","rows":50,"territories":50,"sales":3101681.9,"assigned":0},{"quarter_start":"2023-10-01","rows":50,"territories":50,"sales":2852093.04,"assigned":0},{"quarter_start":"2024-01-01","rows":50,"territories":50,"sales":3284617.26,"assigned":0},{"quarter_start":"2024-04-01","rows":50,"territories":50,"sales":3619596.44,"assigned":0},{"quarter_start":"2024-07-01","rows":50,"territories":50,"sales":3495661.28,"assigned":0},{"quarter_start":"2024-10-01","rows":50,"territories":50,"sales":3101122.18,"assigned":0}],"presets":{"proposed_default":{"historical_sales":0.4,"market_potential":0.3,"growth_opportunity":0.2,"capacity":0.1},"no_growth_gap":{"historical_sales":0.5,"market_potential":0.375,"growth_opportunity":0.0,"capacity":0.125},"historical_heavy":{"historical_sales":0.7,"market_potential":0.15,"growth_opportunity":0.1,"capacity":0.05},"equal_weight":{"historical_sales":0.25,"market_potential":0.25,"growth_opportunity":0.25,"capacity":0.25},"potential_heavy":{"historical_sales":0.2,"market_potential":0.5,"growth_opportunity":0.2,"capacity":0.1}},"missing":100.0,"backtest":{"status":"OK","min_train_quarters":8,"evaluated_quarters":["2023-01-01","2023-04-01","2023-07-01","2023-10-01","2024-01-01","2024-04-01","2024-07-01","2024-10-01"],"n_evaluated_quarters":8,"growth_assumption":0.05,"forecast_accuracy":[{"model":"Last-Quarter Naive","avg_mae":7383.03,"avg_wape_pct":11.57},{"model":"Seasonal-Naive (t-4)","avg_mae":7663.89,"avg_wape_pct":11.86},{"model":"Original Notebook Benchmark (60/40 \u00b135% cap)","avg_mae":6805.23,"avg_wape_pct":10.6}],"per_quarter_forecast":[{"quarter_start":"2023-01-01","n_territories":50,"mae_last_q":6601.14,"wape_last_q_pct":11.11,"mae_seasonal_naive":6124.5,"wape_seasonal_naive_pct":10.31,"mae_orig_benchmark":6467.71,"wape_orig_benchmark_pct":10.88},{"quarter_start":"2023-04-01","n_territories":50,"mae_last_q":6981.4,"wape_last_q_pct":10.91,"mae_seasonal_naive":7371.38,"wape_seasonal_naive_pct":11.52,"mae_orig_benchmark":7233.7,"wape_orig_benchmark_pct":11.31},{"quarter_start":"2023-07-01","n_territories":50,"mae_last_q":6409.76,"wape_last_q_pct":10.33,"mae_seasonal_naive":7323.31,"wape_seasonal_naive_pct":11.81,"mae_orig_benchmark":5523.52,"wape_orig_benchmark_pct":8.9},{"quarter_start":"2023-10-01","n_territories":50,"mae_last_q":7055.7,"wape_last_q_pct":12.37,"mae_seasonal_naive":5719.7,"wape_seasonal_naive_pct":10.03,"mae_orig_benchmark":5480.82,"wape_orig_benchmark_pct":9.61},{"quarter_start":"2024-01-01","n_territories":50,"mae_last_q":9052.19,"wape_last_q_pct":13.78,"mae_seasonal_naive":8124.92,"wape_seasonal_naive_pct":12.37,"mae_orig_benchmark":8533.2,"wape_orig_benchmark_pct":12.99},{"quarter_start":"2024-04-01","n_territories":50,"mae_last_q":8230.84,"wape_last_q_pct":11.37,"mae_seasonal_naive":10390.0,"wape_seasonal_naive_pct":14.35,"mae_orig_benchmark":9545.67,"wape_orig_benchmark_pct":13.19},{"quarter_start":"2024-07-01","n_territories":50,"mae_last_q":5654.39,"wape_last_q_pct":8.09,"mae_seasonal_naive":9306.58,"wape_seasonal_naive_pct":13.31,"mae_orig_benchmark":4893.81,"wape_orig_benchmark_pct":7.0},{"quarter_start":"2024-10-01","n_territories":50,"mae_last_q":9078.83,"wape_last_q_pct":14.64,"mae_seasonal_naive":6950.76,"wape_seasonal_naive_pct":11.21,"mae_orig_benchmark":6763.43,"wape_orig_benchmark_pct":10.9}],"quota_method_comparison":[{"method":"original_benchmark_rescaled","n_territory_quarters":400,"mean_attainment_pct":97.53,"std_attainment_pct":12.69,"regional_mean_gap_pct":5.2,"achievement_rate_pct":40.5,"median_required_growth_pct":5.05},{"method":"proportional_historical","n_territory_quarters":400,"mean_attainment_pct":97.43,"std_attainment_pct":12.68,"regional_mean_gap_pct":5.67,"achievement_rate_pct":41.8,"median_required_growth_pct":5.26},{"method":"proposed_40_30_20_10","n_territory_quarters":400,"mean_attainment_pct":95.61,"std_attainment_pct":22.47,"regional_mean_gap_pct":29.38,"achievement_rate_pct":42.0,"median_required_growth_pct":6.98}],"note":"Forecast accuracy is evaluated separately from quota fairness. Applying alternative quotas to previously observed sales is a fixed-sales simulation."},"icons":{"layout-grid":"\u003crect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/>\u003crect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/>\u003crect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/>\u003crect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>","chart-no-axes-combined":"\u003cpath d=\"M12 16v5\"/>\u003cpath d=\"M16 14v7\"/>\u003cpath d=\"M20 10v11\"/>\u003cpath d=\"m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15\"/>\u003cpath d=\"M4 18v3\"/>\u003cpath d=\"M8 14v7\"/>","chart-column":"\u003cpath d=\"M3 3v16a2 2 0 0 0 2 2h16\"/>\u003cpath d=\"M18 17V9\"/>\u003cpath d=\"M13 17V5\"/>\u003cpath d=\"M8 17v-3\"/>","chart-line":"\u003cpath d=\"M3 3v16a2 2 0 0 0 2 2h16\"/>\u003cpath d=\"m19 9-5 5-4-4-3 3\"/>","layers":"\u003cpath d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/>\u003cpath d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/>\u003cpath d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>","target":"\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"6\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"2\"/>","bell":"\u003cpath d=\"M10.268 21a2 2 0 0 0 3.464 0\"/>\u003cpath d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>","search":"\u003ccircle cx=\"11\" cy=\"11\" r=\"8\"/>\u003cpath d=\"m21 21-4.3-4.3\"/>","settings":"\u003cpath d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"3\"/>","sparkles":"\u003cpath d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/>\u003cpath d=\"M20 3v4\"/>\u003cpath d=\"M22 5h-4\"/>\u003cpath d=\"M4 17v2\"/>\u003cpath d=\"M5 18H3\"/>","database":"\u003cellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/>\u003cpath d=\"M3 5V19A9 3 0 0 0 21 19V5\"/>\u003cpath d=\"M3 12A9 3 0 0 0 21 12\"/>","calendar-days":"\u003cpath d=\"M8 2v4\"/>\u003cpath d=\"M16 2v4\"/>\u003crect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/>\u003cpath d=\"M3 10h18\"/>\u003cpath d=\"M8 14h.01\"/>\u003cpath d=\"M12 14h.01\"/>\u003cpath d=\"M16 14h.01\"/>\u003cpath d=\"M8 18h.01\"/>\u003cpath d=\"M12 18h.01\"/>\u003cpath d=\"M16 18h.01\"/>","chevron-down":"\u003cpath d=\"m6 9 6 6 6-6\"/>","download":"\u003cpath d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>\u003cpolyline points=\"7 10 12 15 17 10\"/>\u003cline x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/>","arrow-up":"\u003cpath d=\"m5 12 7-7 7 7\"/>\u003cpath d=\"M12 19V5\"/>","arrow-down":"\u003cpath d=\"M12 5v14\"/>\u003cpath d=\"m19 12-7 7-7-7\"/>","users":"\u003cpath d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/>\u003ccircle cx=\"9\" cy=\"7\" r=\"4\"/>\u003cpath d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/>\u003cpath d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>","banknote":"\u003crect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"2\"/>\u003cpath d=\"M6 12h.01M18 12h.01\"/>","circle-dot":"\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"1\"/>","crosshair":"\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cline x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/>\u003cline x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/>\u003cline x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/>\u003cline x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/>","sun":"\u003ccircle cx=\"12\" cy=\"12\" r=\"4\"/>\u003cpath d=\"M12 2v2\"/>\u003cpath d=\"M12 20v2\"/>\u003cpath d=\"m4.93 4.93 1.41 1.41\"/>\u003cpath d=\"m17.66 17.66 1.41 1.41\"/>\u003cpath d=\"M2 12h2\"/>\u003cpath d=\"M20 12h2\"/>\u003cpath d=\"m6.34 17.66-1.41 1.41\"/>\u003cpath d=\"m19.07 4.93-1.41 1.41\"/>","moon":"\u003cpath d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>","circle-help":"\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cpath d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/>\u003cpath d=\"M12 17h.01\"/>","menu":"\u003cline x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\"/>\u003cline x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\"/>\u003cline x1=\"4\" x2=\"20\" y1=\"18\" y2=\"18\"/>","arrow-left":"\u003cpath d=\"m12 19-7-7 7-7\"/>\u003cpath d=\"M19 12H5\"/>","x":"\u003cpath d=\"M18 6 6 18\"/>\u003cpath d=\"m6 6 12 12\"/>","ellipsis-vertical":"\u003ccircle cx=\"12\" cy=\"12\" r=\"1\"/>\u003ccircle cx=\"12\" cy=\"5\" r=\"1\"/>\u003ccircle cx=\"12\" cy=\"19\" r=\"1\"/>","chevron-left":"\u003cpath d=\"m15 18-6-6 6-6\"/>","chevron-right":"\u003cpath d=\"m9 18 6-6-6-6\"/>","sliders-horizontal":"\u003cline x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"/>\u003cline x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"/>\u003cline x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"/>\u003cline x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"/>\u003cline x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"/>\u003cline x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"/>\u003cline x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"/>\u003cline x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"/>\u003cline x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"/>","trending-up":"\u003cpolyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"/>\u003cpolyline points=\"16 7 22 7 22 13\"/>","trending-down":"\u003cpolyline points=\"22 17 13.5 8.5 8.5 13.5 2 7\"/>\u003cpolyline points=\"16 17 22 17 22 11\"/>","scale":"\u003cpath d=\"m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"/>\u003cpath d=\"m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"/>\u003cpath d=\"M7 21h10\"/>\u003cpath d=\"M12 3v18\"/>\u003cpath d=\"M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2\"/>","history":"\u003cpath d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/>\u003cpath d=\"M3 3v5h5\"/>\u003cpath d=\"M12 7v5l4 2\"/>","circle-check":"\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cpath d=\"m9 12 2 2 4-4\"/>","circle-alert":"\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cline x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/>\u003cline x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>","check":"\u003cpath d=\"M20 6 9 17l-5-5\"/>","upload":"\u003cpath d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>\u003cpolyline points=\"17 8 12 3 7 8\"/>\u003cline x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"/>","cloud-upload":"\u003cpath d=\"M12 13v8\"/>\u003cpath d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/>\u003cpath d=\"m8 17 4-4 4 4\"/>","wallet":"\u003cpath d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/>\u003cpath d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","map-pin":"\u003cpath d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/>\u003ccircle cx=\"12\" cy=\"10\" r=\"3\"/>","globe":"\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cpath d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/>\u003cpath d=\"M2 12h20\"/>","chart-pie":"\u003cpath d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/>\u003cpath d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>","percent":"\u003cline x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\"/>\u003ccircle cx=\"6.5\" cy=\"6.5\" r=\"2.5\"/>\u003ccircle cx=\"17.5\" cy=\"17.5\" r=\"2.5\"/>","goal":"\u003cpath d=\"M12 13V2l8 4-8 4\"/>\u003cpath d=\"M20.561 10.222a9 9 0 1 1-12.55-5.29\"/>\u003cpath d=\"M8.002 9.997a5 5 0 1 0 8.9 2.02\"/>","arrow-up-right":"\u003cpath d=\"M7 7h10v10\"/>\u003cpath d=\"M7 17 17 7\"/>","arrow-right":"\u003cpath d=\"M5 12h14\"/>\u003cpath d=\"m12 5 7 7-7 7\"/>","file-spreadsheet":"\u003cpath d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/>\u003cpath d=\"M14 2v4a2 2 0 0 0 2 2h4\"/>\u003cpath d=\"M8 13h2\"/>\u003cpath d=\"M14 13h2\"/>\u003cpath d=\"M8 17h2\"/>\u003cpath d=\"M14 17h2\"/>","send":"\u003cpath d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/>\u003cpath d=\"m21.854 2.147-10.94 10.939\"/>","rotate-ccw":"\u003cpath d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/>\u003cpath d=\"M3 3v5h5\"/>","info":"\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cpath d=\"M12 16v-4\"/>\u003cpath d=\"M12 8h.01\"/>","circle-dashed":"\u003cpath d=\"M10.1 2.182a10 10 0 0 1 3.8 0\"/>\u003cpath d=\"M13.9 21.818a10 10 0 0 1-3.8 0\"/>\u003cpath d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\"/>\u003cpath d=\"M2.182 13.9a10 10 0 0 1 0-3.8\"/>\u003cpath d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\"/>\u003cpath d=\"M21.818 10.1a10 10 0 0 1 0 3.8\"/>\u003cpath d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\"/>\u003cpath d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\"/>","filter":"\u003cpolygon points=\"22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3\"/>","panels-top-left":"\u003crect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>\u003cpath d=\"M3 9h18\"/>\u003cpath d=\"M9 21V9\"/>","badge-check":"\u003cpath d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z\"/>\u003cpath d=\"m9 12 2 2 4-4\"/>","circle-dollar-sign":"\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>\u003cpath d=\"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8\"/>\u003cpath d=\"M12 18V6\"/>","check-check":"\u003cpath d=\"M18 6 7 17l-5-5\"/>\u003cpath d=\"m22 10-7.5 7.5L13 16\"/>","radio":"\u003cpath d=\"M4.9 19.1C1 15.2 1 8.8 4.9 4.9\"/>\u003cpath d=\"M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"2\"/>\u003cpath d=\"M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5\"/>\u003cpath d=\"M19.1 4.9C23 8.8 23 15.1 19.1 19\"/>","equal":"\u003cline x1=\"5\" x2=\"19\" y1=\"9\" y2=\"9\"/>\u003cline x1=\"5\" x2=\"19\" y1=\"15\" y2=\"15\"/>","map":"\u003cpath d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/>\u003cpath d=\"M15 5.764v15\"/>\u003cpath d=\"M9 3.236v15\"/>","route":"\u003ccircle cx=\"6\" cy=\"19\" r=\"3\"/>\u003cpath d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\"/>\u003ccircle cx=\"18\" cy=\"5\" r=\"3\"/>","compass":"\u003cpath d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"10\"/>","focus":"\u003ccircle cx=\"12\" cy=\"12\" r=\"3\"/>\u003cpath d=\"M3 7V5a2 2 0 0 1 2-2h2\"/>\u003cpath d=\"M17 3h2a2 2 0 0 1 2 2v2\"/>\u003cpath d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/>\u003cpath d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/>","table-properties":"\u003cpath d=\"M15 3v18\"/>\u003crect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>\u003cpath d=\"M21 9H3\"/>\u003cpath d=\"M21 15H3\"/>","flag":"\u003cpath d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"/>\u003cline x1=\"4\" x2=\"4\" y1=\"22\" y2=\"15\"/>","star":"\u003cpath d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>","plus":"\u003cpath d=\"M5 12h14\"/>\u003cpath d=\"M12 5v14\"/>","chevron-up":"\u003cpath d=\"m18 15-6-6-6 6\"/>","align-left":"\u003cpath d=\"M15 12H3\"/>\u003cpath d=\"M17 18H3\"/>\u003cpath d=\"M21 6H3\"/>","list-filter":"\u003cpath d=\"M3 6h18\"/>\u003cpath d=\"M7 12h10\"/>\u003cpath d=\"M10 18h4\"/>","chart-no-axes-column":"\u003cline x1=\"18\" x2=\"18\" y1=\"20\" y2=\"10\"/>\u003cline x1=\"12\" x2=\"12\" y1=\"20\" y2=\"4\"/>\u003cline x1=\"6\" x2=\"6\" y1=\"20\" y2=\"14\"/>","blocks":"\u003crect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/>\u003cpath d=\"M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3\"/>","workflow":"\u003crect width=\"8\" height=\"8\" x=\"3\" y=\"3\" rx=\"2\"/>\u003cpath d=\"M7 11v4a2 2 0 0 0 2 2h4\"/>\u003crect width=\"8\" height=\"8\" x=\"13\" y=\"13\" rx=\"2\"/>","file-text":"\u003cpath d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/>\u003cpath d=\"M14 2v4a2 2 0 0 0 2 2h4\"/>\u003cpath d=\"M10 9H8\"/>\u003cpath d=\"M16 13H8\"/>\u003cpath d=\"M16 17H8\"/>","message-circle":"\u003cpath d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>","command":"\u003cpath d=\"M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3\"/>","calendar-range":"\u003crect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/>\u003cpath d=\"M16 2v4\"/>\u003cpath d=\"M3 10h18\"/>\u003cpath d=\"M8 2v4\"/>\u003cpath d=\"M17 14h-6\"/>\u003cpath d=\"M13 18H7\"/>\u003cpath d=\"M7 14h.01\"/>\u003cpath d=\"M17 18h.01\"/>","folder-cog":"\u003ccircle cx=\"18\" cy=\"18\" r=\"3\"/>\u003cpath d=\"M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v3.3\"/>\u003cpath d=\"m21.7 19.4-.9-.3\"/>\u003cpath d=\"m15.2 16.9-.9-.3\"/>\u003cpath d=\"m16.6 21.7.3-.9\"/>\u003cpath d=\"m19.1 15.2.3-.9\"/>\u003cpath d=\"m19.6 21.7-.4-1\"/>\u003cpath d=\"m16.8 15.3-.4-1\"/>\u003cpath d=\"m14.3 19.6 1-.4\"/>\u003cpath d=\"m20.7 16.8 1-.4\"/>","panel-left":"\u003crect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>\u003cpath d=\"M9 3v18\"/>","arrow-down-right":"\u003cpath d=\"m7 7 10 10\"/>\u003cpath d=\"M17 7v10H7\"/>","chevrons-down":"\u003cpath d=\"m7 6 5 5 5-5\"/>\u003cpath d=\"m7 13 5 5 5-5\"/>","chevrons-up":"\u003cpath d=\"m17 11-5-5-5 5\"/>\u003cpath d=\"m17 18-5-5-5 5\"/>"},"demoMode":true,"staticDemo":true,"questions":["Which territories have the hardest targets?","Which regions miss targets?","How is previous sales volume associated with attainment?","What changes if market potential gets 40% weight?","Which targets warrant review?"]}
+const first={"quarter":"2024-10-01","goal":3670444.34,"defaultGoal":3670444.34,"weights":{"historical_sales":0.4,"market_potential":0.3,"growth_opportunity":0.2,"capacity":0.1},"rows":[{"territory_id":"T001","region":"Northeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":61735.98,"lag_4_sales":55321.02,"trailing_4q_avg":60576.33,"trailing_4q_sum":242305.32,"trailing_8q_avg":58555.03,"seasonal_naive_forecast":55321.02,"yoy_growth_pct":11.6,"market_potential":198608.16,"opportunity_gap":138031.83,"capacity_hours":692.13,"planned_workload_hours":441.69,"competition_index":0.513,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":57305.16,"benchmark_forecast_raw":60463.6,"benchmark_target_rescaled":66083.38,"is_eligible":true,"exclusion_reason":"","target_pre_round":90759.7143,"target_proposed":90759.71,"combined_share":0.024727,"override_applied":false,"share_historical_sales":0.018284,"share_market_potential":0.026951,"share_growth_opportunity":0.03403,"share_capacity":0.025221,"forecast_mean":59304.4,"forecast_median":59128.95,"pi80_low":52648.6,"pi80_high":66309.05,"pi95_low":49511.83,"pi95_high":70340.62,"prob_achieve":0.0,"expected_sales":59128.95,"target":90759.71,"actual_sales":57305.16,"attainment_reason":"OK","attainment_pct":63.14,"achieved":0.0,"target_difficulty":1.5349,"required_growth_pct":47.01,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T002","region":"Southeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":48663.13,"lag_4_sales":35552.07,"trailing_4q_avg":43672.17,"trailing_4q_sum":174688.67,"trailing_8q_avg":41268.66,"seasonal_naive_forecast":35552.07,"yoy_growth_pct":36.88,"market_potential":119021.3,"opportunity_gap":75349.13,"capacity_hours":708.7,"planned_workload_hours":492.45,"competition_index":0.832,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":45636.9,"benchmark_forecast_raw":45705.34,"benchmark_target_rescaled":49953.42,"is_eligible":true,"exclusion_reason":"","target_pre_round":60253.6502,"target_proposed":60253.65,"combined_share":0.016416,"override_applied":false,"share_historical_sales":0.013182,"share_market_potential":0.016151,"share_growth_opportunity":0.018576,"share_capacity":0.025824,"forecast_mean":40399.95,"forecast_median":40233.17,"pi80_low":35914.99,"pi80_high":45149.26,"pi95_low":33782.59,"pi95_high":47875.86,"prob_achieve":0.0,"expected_sales":40233.17,"target":60253.65,"actual_sales":45636.9,"attainment_reason":"OK","attainment_pct":75.74,"achieved":0.0,"target_difficulty":1.4976,"required_growth_pct":23.82,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T003","region":"Midwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":85299.56,"lag_4_sales":72843.31,"trailing_4q_avg":82955.93,"trailing_4q_sum":331823.7,"trailing_8q_avg":83116.99,"seasonal_naive_forecast":72843.31,"yoy_growth_pct":17.1,"market_potential":209671.3,"opportunity_gap":126715.37,"capacity_hours":465.99,"planned_workload_hours":163.95,"competition_index":0.733,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":82502.65,"benchmark_forecast_raw":84426.53,"benchmark_target_rescaled":92273.54,"is_eligible":true,"exclusion_reason":"","target_pre_round":97257.8833,"target_proposed":97257.88,"combined_share":0.026498,"override_applied":false,"share_historical_sales":0.02504,"share_market_potential":0.028452,"share_growth_opportunity":0.03124,"share_capacity":0.01698,"forecast_mean":88974.71,"forecast_median":88620.18,"pi80_low":79110.11,"pi80_high":99368.79,"pi95_low":74331.89,"pi95_high":105448.73,"prob_achieve":0.1455,"expected_sales":88620.18,"target":97257.88,"actual_sales":82502.65,"attainment_reason":"OK","attainment_pct":84.83,"achieved":0.0,"target_difficulty":1.0975,"required_growth_pct":14.02,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T004","region":"Southwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":73229.12,"lag_4_sales":61926.64,"trailing_4q_avg":70934.23,"trailing_4q_sum":283736.91,"trailing_8q_avg":68223.85,"seasonal_naive_forecast":61926.64,"yoy_growth_pct":18.25,"market_potential":156791.69,"opportunity_gap":85857.46,"capacity_hours":425.9,"planned_workload_hours":73.07,"competition_index":0.586,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":69285.09,"benchmark_forecast_raw":71227.01,"benchmark_target_rescaled":77847.2,"is_eligible":true,"exclusion_reason":"","target_pre_round":76098.2498,"target_proposed":76098.25,"combined_share":0.020733,"override_applied":false,"share_historical_sales":0.021411,"share_market_potential":0.021277,"share_growth_opportunity":0.021167,"share_capacity":0.015519,"forecast_mean":66821.38,"forecast_median":66532.78,"pi80_low":59353.54,"pi80_high":74696.55,"pi95_low":55742.64,"pi95_high":79170.29,"prob_achieve":0.0696,"expected_sales":66532.78,"target":76098.25,"actual_sales":69285.09,"attainment_reason":"OK","attainment_pct":91.05,"achieved":0.0,"target_difficulty":1.1438,"required_growth_pct":3.92,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T005","region":"West","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":70774.76,"lag_4_sales":55367.72,"trailing_4q_avg":66194.04,"trailing_4q_sum":264776.14,"trailing_8q_avg":60756.83,"seasonal_naive_forecast":55367.72,"yoy_growth_pct":27.83,"market_potential":188817.69,"opportunity_gap":122623.65,"capacity_hours":357.41,"planned_workload_hours":178.97,"competition_index":0.527,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":58315.12,"benchmark_forecast_raw":66767.59,"benchmark_target_rescaled":72973.29,"is_eligible":true,"exclusion_reason":"","target_pre_round":84520.9437,"target_proposed":84520.94,"combined_share":0.023027,"override_applied":false,"share_historical_sales":0.01998,"share_market_potential":0.025623,"share_growth_opportunity":0.030231,"share_capacity":0.013024,"forecast_mean":60431.21,"forecast_median":60171.42,"pi80_low":53695.99,"pi80_high":67469.02,"pi95_low":50482.75,"pi95_high":71776.98,"prob_achieve":0.0001,"expected_sales":60171.42,"target":84520.94,"actual_sales":58315.12,"attainment_reason":"OK","attainment_pct":68.99,"achieved":0.0,"target_difficulty":1.4047,"required_growth_pct":19.42,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T006","region":"Northwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":38040.78,"lag_4_sales":31822.69,"trailing_4q_avg":36788.15,"trailing_4q_sum":147152.61,"trailing_8q_avg":34932.88,"seasonal_naive_forecast":31822.69,"yoy_growth_pct":19.54,"market_potential":103407.84,"opportunity_gap":66619.69,"capacity_hours":713.25,"planned_workload_hours":334.55,"competition_index":0.308,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":34248.53,"benchmark_forecast_raw":36797.62,"benchmark_target_rescaled":40217.77,"is_eligible":true,"exclusion_reason":"","target_pre_round":53350.9234,"target_proposed":53350.92,"combined_share":0.014535,"override_applied":false,"share_historical_sales":0.011104,"share_market_potential":0.014032,"share_growth_opportunity":0.016424,"share_capacity":0.02599,"forecast_mean":35519.95,"forecast_median":35388.96,"pi80_low":31490.98,"pi80_high":39712.15,"pi95_low":29761.32,"pi95_high":42289.71,"prob_achieve":0.0,"expected_sales":35388.96,"target":53350.92,"actual_sales":34248.53,"attainment_reason":"OK","attainment_pct":64.19,"achieved":0.0,"target_difficulty":1.5076,"required_growth_pct":40.25,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T007","region":"Northeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":32107.95,"lag_4_sales":23881.37,"trailing_4q_avg":30368.26,"trailing_4q_sum":121473.04,"trailing_8q_avg":31313.09,"seasonal_naive_forecast":23881.37,"yoy_growth_pct":34.45,"market_potential":71370.71,"opportunity_gap":41002.45,"capacity_hours":361.88,"planned_workload_hours":288.63,"competition_index":0.603,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":29639.58,"benchmark_forecast_raw":31790.01,"benchmark_target_rescaled":34744.72,"is_eligible":true,"exclusion_reason":"","target_pre_round":36383.0923,"target_proposed":36383.09,"combined_share":0.009912,"override_applied":false,"share_historical_sales":0.009166,"share_market_potential":0.009685,"share_growth_opportunity":0.010109,"share_capacity":0.013187,"forecast_mean":31400.75,"forecast_median":31269.78,"pi80_low":27833.9,"pi80_high":35156.04,"pi95_low":26238.96,"pi95_high":37302.22,"prob_achieve":0.0471,"expected_sales":31269.78,"target":36383.09,"actual_sales":29639.58,"attainment_reason":"OK","attainment_pct":81.47,"achieved":0.0,"target_difficulty":1.1635,"required_growth_pct":13.31,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T008","region":"Southeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":32185.69,"lag_4_sales":23221.7,"trailing_4q_avg":28560.71,"trailing_4q_sum":114242.83,"trailing_8q_avg":26567.45,"seasonal_naive_forecast":23221.7,"yoy_growth_pct":38.6,"market_potential":55850.89,"opportunity_gap":27290.18,"capacity_hours":710.16,"planned_workload_hours":176.24,"competition_index":0.746,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":29399.97,"benchmark_forecast_raw":29938.39,"benchmark_target_rescaled":32721.01,"is_eligible":true,"exclusion_reason":"","target_pre_round":35439.5541,"target_proposed":35439.55,"combined_share":0.009655,"override_applied":false,"share_historical_sales":0.008621,"share_market_potential":0.007579,"share_growth_opportunity":0.006728,"share_capacity":0.025878,"forecast_mean":25669.17,"forecast_median":25568.18,"pi80_low":22760.7,"pi80_high":28730.51,"pi95_low":21421.51,"pi95_high":30423.62,"prob_achieve":0.0003,"expected_sales":25568.18,"target":35439.55,"actual_sales":29399.97,"attainment_reason":"OK","attainment_pct":82.96,"achieved":0.0,"target_difficulty":1.3861,"required_growth_pct":10.11,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T009","region":"Midwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":35776.35,"lag_4_sales":36630.21,"trailing_4q_avg":39773.84,"trailing_4q_sum":159095.36,"trailing_8q_avg":39450.77,"seasonal_naive_forecast":36630.21,"yoy_growth_pct":-2.33,"market_potential":149482.09,"opportunity_gap":109708.25,"capacity_hours":729.3,"planned_workload_hours":193.43,"competition_index":0.404,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":32819.74,"benchmark_forecast_raw":37246.12,"benchmark_target_rescaled":40707.95,"is_eligible":true,"exclusion_reason":"","target_pre_round":69571.4688,"target_proposed":69571.47,"combined_share":0.018955,"override_applied":false,"share_historical_sales":0.012005,"share_market_potential":0.020285,"share_growth_opportunity":0.027047,"share_capacity":0.026575,"forecast_mean":41176.33,"forecast_median":41061.35,"pi80_low":36542.36,"pi80_high":45981.51,"pi95_low":34256.1,"pi95_high":48896.09,"prob_achieve":0.0,"expected_sales":41061.35,"target":69571.47,"actual_sales":32819.74,"attainment_reason":"OK","attainment_pct":47.17,"achieved":0.0,"target_difficulty":1.6943,"required_growth_pct":94.46,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T010","region":"Southwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":36083.99,"lag_4_sales":32548.39,"trailing_4q_avg":34868.45,"trailing_4q_sum":139473.79,"trailing_8q_avg":33919.95,"seasonal_naive_forecast":32548.39,"yoy_growth_pct":10.86,"market_potential":75043.32,"opportunity_gap":40174.87,"capacity_hours":353.58,"planned_workload_hours":97.41,"competition_index":0.749,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":35793.8,"benchmark_forecast_raw":35218.37,"benchmark_target_rescaled":38491.74,"is_eligible":true,"exclusion_reason":"","target_pre_round":38665.3761,"target_proposed":38665.38,"combined_share":0.010534,"override_applied":false,"share_historical_sales":0.010525,"share_market_potential":0.010183,"share_growth_opportunity":0.009905,"share_capacity":0.012884,"forecast_mean":33748.17,"forecast_median":33622.72,"pi80_low":29997.48,"pi80_high":37659.11,"pi95_low":28337.85,"pi95_high":40083.04,"prob_achieve":0.0584,"expected_sales":33622.72,"target":38665.38,"actual_sales":35793.8,"attainment_reason":"OK","attainment_pct":92.57,"achieved":0.0,"target_difficulty":1.15,"required_growth_pct":7.15,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T011","region":"West","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":130421.66,"lag_4_sales":97576.45,"trailing_4q_avg":120360.9,"trailing_4q_sum":481443.61,"trailing_8q_avg":108863.07,"seasonal_naive_forecast":97576.45,"yoy_growth_pct":33.66,"market_potential":187498.5,"opportunity_gap":67137.6,"capacity_hours":342.91,"planned_workload_hours":81.14,"competition_index":0.693,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":99632.91,"benchmark_forecast_raw":121798.22,"benchmark_target_rescaled":133118.74,"is_eligible":true,"exclusion_reason":"","target_pre_round":98092.5038,"target_proposed":98092.5,"combined_share":0.026725,"override_applied":false,"share_historical_sales":0.03633,"share_market_potential":0.025444,"share_growth_opportunity":0.016552,"share_capacity":0.012495,"forecast_mean":107407.58,"forecast_median":107093.98,"pi80_low":95191.82,"pi80_high":120091.88,"pi95_low":89771.83,"pi95_high":127418.28,"prob_achieve":0.8291,"expected_sales":107093.98,"target":98092.5,"actual_sales":99632.91,"attainment_reason":"OK","attainment_pct":101.57,"achieved":1.0,"target_difficulty":0.9159,"required_growth_pct":-24.79,"review_flag":"NORMAL"},{"territory_id":"T012","region":"Northwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":74214.95,"lag_4_sales":47525.09,"trailing_4q_avg":62139.07,"trailing_4q_sum":248556.26,"trailing_8q_avg":58139.53,"seasonal_naive_forecast":47525.09,"yoy_growth_pct":56.16,"market_potential":204377.48,"opportunity_gap":142238.42,"capacity_hours":656.69,"planned_workload_hours":106.7,"competition_index":0.53,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":50962.59,"benchmark_forecast_raw":67784.78,"benchmark_target_rescaled":74085.03,"is_eligible":true,"exclusion_reason":"","target_pre_round":92601.6343,"target_proposed":92601.63,"combined_share":0.025229,"override_applied":false,"share_historical_sales":0.018756,"share_market_potential":0.027734,"share_growth_opportunity":0.035067,"share_capacity":0.023929,"forecast_mean":57664.76,"forecast_median":57419.34,"pi80_low":51273.77,"pi80_high":64422.04,"pi95_low":48249.88,"pi95_high":68441.41,"prob_achieve":0.0,"expected_sales":57419.34,"target":92601.63,"actual_sales":50962.59,"attainment_reason":"OK","attainment_pct":55.03,"achieved":0.0,"target_difficulty":1.6127,"required_growth_pct":24.77,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T013","region":"Northeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":56850.32,"lag_4_sales":49898.12,"trailing_4q_avg":55844.63,"trailing_4q_sum":223378.51,"trailing_8q_avg":54059.76,"seasonal_naive_forecast":49898.12,"yoy_growth_pct":13.93,"market_potential":164543.79,"opportunity_gap":108699.16,"capacity_hours":675.84,"planned_workload_hours":248.19,"competition_index":0.338,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":50268.49,"benchmark_forecast_raw":55734.1,"benchmark_target_rescaled":60914.29,"is_eligible":true,"exclusion_reason":"","target_pre_round":78046.3011,"target_proposed":78046.3,"combined_share":0.021263,"override_applied":false,"share_historical_sales":0.016856,"share_market_potential":0.022329,"share_growth_opportunity":0.026798,"share_capacity":0.024627,"forecast_mean":54508.24,"forecast_median":54253.29,"pi80_low":48416.41,"pi80_high":60824.79,"pi95_low":45550.87,"pi95_high":64864.48,"prob_achieve":0.0,"expected_sales":54253.29,"target":78046.3,"actual_sales":50268.49,"attainment_reason":"OK","attainment_pct":64.41,"achieved":0.0,"target_difficulty":1.4386,"required_growth_pct":37.28,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T014","region":"Southeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":36152.9,"lag_4_sales":30887.84,"trailing_4q_avg":34591.25,"trailing_4q_sum":138365.01,"trailing_8q_avg":32273.76,"seasonal_naive_forecast":30887.84,"yoy_growth_pct":17.05,"market_potential":59999.39,"opportunity_gap":25408.14,"capacity_hours":393.64,"planned_workload_hours":127.76,"competition_index":0.359,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":34012.44,"benchmark_forecast_raw":34601.24,"benchmark_target_rescaled":37817.25,"is_eligible":true,"exclusion_reason":"","target_pre_round":34157.9252,"target_proposed":34157.93,"combined_share":0.009306,"override_applied":false,"share_historical_sales":0.010441,"share_market_potential":0.008142,"share_growth_opportunity":0.006264,"share_capacity":0.014344,"forecast_mean":31143.16,"forecast_median":31050.69,"pi80_low":27620.33,"pi80_high":34788.58,"pi95_low":25952.32,"pi95_high":36866.03,"prob_achieve":0.1414,"expected_sales":31050.69,"target":34157.93,"actual_sales":34012.44,"attainment_reason":"OK","attainment_pct":99.57,"achieved":0.0,"target_difficulty":1.1001,"required_growth_pct":-5.52,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T015","region":"Midwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":65703.63,"lag_4_sales":59195.63,"trailing_4q_avg":64903.8,"trailing_4q_sum":259615.19,"trailing_8q_avg":59843.1,"seasonal_naive_forecast":59195.63,"yoy_growth_pct":10.99,"market_potential":149323.79,"opportunity_gap":84419.99,"capacity_hours":502.14,"planned_workload_hours":210.68,"competition_index":0.765,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":57756.15,"benchmark_forecast_raw":63359.42,"benchmark_target_rescaled":69248.35,"is_eligible":true,"exclusion_reason":"","target_pre_round":73069.4753,"target_proposed":73069.48,"combined_share":0.019908,"override_applied":false,"share_historical_sales":0.019591,"share_market_potential":0.020263,"share_growth_opportunity":0.020813,"share_capacity":0.018298,"forecast_mean":62104.16,"forecast_median":61859.82,"pi80_low":55115.98,"pi80_high":69523.34,"pi95_low":51886.92,"pi95_high":73667.56,"prob_achieve":0.0318,"expected_sales":61859.82,"target":73069.48,"actual_sales":57756.15,"attainment_reason":"OK","attainment_pct":79.04,"achieved":0.0,"target_difficulty":1.1812,"required_growth_pct":11.21,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T016","region":"Southwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":122270.12,"lag_4_sales":88763.74,"trailing_4q_avg":113219.32,"trailing_4q_sum":452877.29,"trailing_8q_avg":106658.05,"seasonal_naive_forecast":88763.74,"yoy_growth_pct":37.75,"market_potential":212764.35,"opportunity_gap":99545.03,"capacity_hours":666.11,"planned_workload_hours":348.31,"competition_index":0.642,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":104076.55,"benchmark_forecast_raw":116025.29,"benchmark_target_rescaled":126809.24,"is_eligible":true,"exclusion_reason":"","target_pre_round":108890.7931,"target_proposed":108890.79,"combined_share":0.029667,"override_applied":false,"share_historical_sales":0.034174,"share_market_potential":0.028872,"share_growth_opportunity":0.024541,"share_capacity":0.024272,"forecast_mean":105259.19,"forecast_median":104812.32,"pi80_low":93612.8,"pi80_high":117567.06,"pi95_low":88115.81,"pi95_high":125071.52,"prob_achieve":0.3284,"expected_sales":104812.32,"target":108890.79,"actual_sales":104076.55,"attainment_reason":"OK","attainment_pct":95.58,"achieved":0.0,"target_difficulty":1.0389,"required_growth_pct":-10.94,"review_flag":"NORMAL"},{"territory_id":"T017","region":"West","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":133581.08,"lag_4_sales":93357.73,"trailing_4q_avg":123946.1,"trailing_4q_sum":495784.38,"trailing_8q_avg":115960.28,"seasonal_naive_forecast":93357.73,"yoy_growth_pct":43.09,"market_potential":231258.64,"opportunity_gap":107312.55,"capacity_hours":563.24,"planned_workload_hours":121.96,"competition_index":0.402,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":112588.13,"benchmark_forecast_raw":126532.76,"benchmark_target_rescaled":138293.33,"is_eligible":true,"exclusion_reason":"","target_pre_round":116437.8378,"target_proposed":116437.84,"combined_share":0.031723,"override_applied":false,"share_historical_sales":0.037412,"share_market_potential":0.031382,"share_growth_opportunity":0.026456,"share_capacity":0.020524,"forecast_mean":115438.74,"forecast_median":114842.67,"pi80_low":102521.19,"pi80_high":128960.4,"pi95_low":96820.07,"pi95_high":137440.86,"prob_achieve":0.4365,"expected_sales":114842.67,"target":116437.84,"actual_sales":112588.13,"attainment_reason":"OK","attainment_pct":96.69,"achieved":0.0,"target_difficulty":1.0139,"required_growth_pct":-12.83,"review_flag":"NORMAL"},{"territory_id":"T018","region":"Northwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":67677.43,"lag_4_sales":59488.08,"trailing_4q_avg":65814.19,"trailing_4q_sum":263256.77,"trailing_8q_avg":62052.3,"seasonal_naive_forecast":59488.08,"yoy_growth_pct":13.77,"market_potential":179116.16,"opportunity_gap":113301.97,"capacity_hours":711.22,"planned_workload_hours":486.31,"competition_index":0.45,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":63126.34,"benchmark_forecast_raw":65427.38,"benchmark_target_rescaled":71508.52,"is_eligible":true,"exclusion_reason":"","target_pre_round":85948.0634,"target_proposed":85948.06,"combined_share":0.023416,"override_applied":false,"share_historical_sales":0.019865,"share_market_potential":0.024306,"share_growth_opportunity":0.027933,"share_capacity":0.025916,"forecast_mean":63307.28,"forecast_median":63028.52,"pi80_low":56245.47,"pi80_high":70804.54,"pi95_low":52828.0,"pi95_high":75266.41,"prob_achieve":0.0005,"expected_sales":63028.52,"target":85948.06,"actual_sales":63126.34,"attainment_reason":"OK","attainment_pct":73.45,"achieved":0.0,"target_difficulty":1.3636,"required_growth_pct":27.0,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T019","region":"Northeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":34332.02,"lag_4_sales":23403.03,"trailing_4q_avg":30860.54,"trailing_4q_sum":123442.18,"trailing_8q_avg":30222.47,"seasonal_naive_forecast":23403.03,"yoy_growth_pct":46.7,"market_potential":74231.31,"opportunity_gap":43370.76,"capacity_hours":585.8,"planned_workload_hours":137.87,"competition_index":0.76,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":32820.19,"benchmark_forecast_raw":32688.2,"benchmark_target_rescaled":35726.4,"is_eligible":true,"exclusion_reason":"","target_pre_round":40452.1872,"target_proposed":40452.19,"combined_share":0.011021,"override_applied":false,"share_historical_sales":0.009315,"share_market_potential":0.010073,"share_growth_opportunity":0.010692,"share_capacity":0.021346,"forecast_mean":30498.99,"forecast_median":30382.96,"pi80_low":27028.97,"pi80_high":34091.22,"pi95_low":25517.68,"pi95_high":36133.66,"prob_achieve":0.0004,"expected_sales":30382.96,"target":40452.19,"actual_sales":32820.19,"attainment_reason":"OK","attainment_pct":81.13,"achieved":0.0,"target_difficulty":1.3314,"required_growth_pct":17.83,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T020","region":"Southeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":157439.5,"lag_4_sales":123809.52,"trailing_4q_avg":139876.61,"trailing_4q_sum":559506.44,"trailing_8q_avg":136855.15,"seasonal_naive_forecast":123809.52,"yoy_growth_pct":27.16,"market_potential":241330.12,"opportunity_gap":101453.51,"capacity_hours":592.06,"planned_workload_hours":126.29,"competition_index":0.649,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":168018.83,"benchmark_forecast_raw":149205.76,"benchmark_target_rescaled":163073.67,"is_eligible":true,"exclusion_reason":"","target_pre_round":124327.5796,"target_proposed":124327.58,"combined_share":0.033873,"override_applied":false,"share_historical_sales":0.042221,"share_market_potential":0.032749,"share_growth_opportunity":0.025012,"share_capacity":0.021574,"forecast_mean":138434.81,"forecast_median":137836.75,"pi80_low":122696.46,"pi80_high":154766.94,"pi95_low":115394.75,"pi95_high":164755.68,"prob_achieve":0.8745,"expected_sales":137836.75,"target":124327.58,"actual_sales":168018.83,"attainment_reason":"OK","attainment_pct":135.14,"achieved":1.0,"target_difficulty":0.902,"required_growth_pct":-21.03,"review_flag":"REVIEW_HIGH_PROB"},{"territory_id":"T021","region":"Midwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":54368.45,"lag_4_sales":50604.28,"trailing_4q_avg":53833.74,"trailing_4q_sum":215334.96,"trailing_8q_avg":53426.92,"seasonal_naive_forecast":50604.28,"yoy_growth_pct":7.44,"market_potential":227799.18,"opportunity_gap":173965.44,"capacity_hours":615.1,"planned_workload_hours":453.07,"competition_index":0.713,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":43576.48,"benchmark_forecast_raw":53991.84,"benchmark_target_rescaled":59010.1,"is_eligible":true,"exclusion_reason":"","target_pre_round":97606.5148,"target_proposed":97606.52,"combined_share":0.026593,"override_applied":false,"share_historical_sales":0.016249,"share_market_potential":0.030912,"share_growth_opportunity":0.042889,"share_capacity":0.022414,"forecast_mean":55510.81,"forecast_median":55328.97,"pi80_low":49262.27,"pi80_high":61989.52,"pi95_low":46355.93,"pi95_high":65964.31,"prob_achieve":0.0,"expected_sales":55328.97,"target":97606.52,"actual_sales":43576.48,"attainment_reason":"OK","attainment_pct":44.65,"achieved":0.0,"target_difficulty":1.7641,"required_growth_pct":79.53,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T022","region":"Southwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":52252.65,"lag_4_sales":37329.03,"trailing_4q_avg":46827.81,"trailing_4q_sum":187311.22,"trailing_8q_avg":43339.85,"seasonal_naive_forecast":37329.03,"yoy_growth_pct":39.98,"market_potential":84601.01,"opportunity_gap":37773.2,"capacity_hours":368.1,"planned_workload_hours":307.74,"competition_index":0.305,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":42695.26,"benchmark_forecast_raw":48687.53,"benchmark_target_rescaled":53212.78,"is_eligible":true,"exclusion_reason":"","target_pre_round":45152.9542,"target_proposed":45152.95,"combined_share":0.012302,"override_applied":false,"share_historical_sales":0.014135,"share_market_potential":0.01148,"share_growth_opportunity":0.009312,"share_capacity":0.013413,"forecast_mean":41457.42,"forecast_median":41288.89,"pi80_low":36857.17,"pi80_high":46306.25,"pi95_low":34685.02,"pi95_high":49165.82,"prob_achieve":0.159,"expected_sales":41288.89,"target":45152.95,"actual_sales":42695.26,"attainment_reason":"OK","attainment_pct":94.56,"achieved":0.0,"target_difficulty":1.0936,"required_growth_pct":-13.59,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T023","region":"West","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":59585.06,"lag_4_sales":46922.21,"trailing_4q_avg":55005.33,"trailing_4q_sum":220021.34,"trailing_8q_avg":53368.02,"seasonal_naive_forecast":46922.21,"yoy_growth_pct":26.99,"market_potential":104514.83,"opportunity_gap":49509.5,"capacity_hours":485.39,"planned_workload_hours":280.41,"competition_index":0.433,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":52083.81,"benchmark_forecast_raw":57098.24,"benchmark_target_rescaled":62405.23,"is_eligible":true,"exclusion_reason":"","target_pre_round":55445.2451,"target_proposed":55445.25,"combined_share":0.015106,"override_applied":false,"share_historical_sales":0.016603,"share_market_potential":0.014183,"share_growth_opportunity":0.012206,"share_capacity":0.017687,"forecast_mean":51304.36,"forecast_median":51126.01,"pi80_low":45505.8,"pi80_high":57298.26,"pi95_low":42792.56,"pi95_high":60985.93,"prob_achieve":0.1796,"expected_sales":51126.01,"target":55445.25,"actual_sales":52083.81,"attainment_reason":"OK","attainment_pct":93.94,"achieved":0.0,"target_difficulty":1.0845,"required_growth_pct":-6.95,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T024","region":"Northwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":71190.24,"lag_4_sales":56938.22,"trailing_4q_avg":65871.89,"trailing_4q_sum":263487.57,"trailing_8q_avg":64356.0,"seasonal_naive_forecast":56938.22,"yoy_growth_pct":25.03,"market_potential":155950.15,"opportunity_gap":90078.26,"capacity_hours":580.49,"planned_workload_hours":233.62,"competition_index":0.509,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":52786.9,"benchmark_forecast_raw":68456.54,"benchmark_target_rescaled":74819.23,"is_eligible":true,"exclusion_reason":"","target_pre_round":76560.5739,"target_proposed":76560.57,"combined_share":0.020859,"override_applied":false,"share_historical_sales":0.019883,"share_market_potential":0.021162,"share_growth_opportunity":0.022208,"share_capacity":0.021153,"forecast_mean":66797.56,"forecast_median":66434.36,"pi80_low":59191.14,"pi80_high":74676.31,"pi95_low":55840.72,"pi95_high":79618.04,"prob_achieve":0.058,"expected_sales":66434.36,"target":76560.57,"actual_sales":52786.9,"attainment_reason":"OK","attainment_pct":68.95,"achieved":0.0,"target_difficulty":1.1524,"required_growth_pct":7.54,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T025","region":"Northeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":17815.71,"lag_4_sales":14560.23,"trailing_4q_avg":17014.78,"trailing_4q_sum":68059.14,"trailing_8q_avg":15893.33,"seasonal_naive_forecast":14560.23,"yoy_growth_pct":22.36,"market_potential":54536.07,"opportunity_gap":37521.29,"capacity_hours":691.14,"planned_workload_hours":283.77,"competition_index":0.746,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":14995.83,"benchmark_forecast_raw":17046.76,"benchmark_target_rescaled":18631.17,"is_eligible":true,"exclusion_reason":"","target_pre_round":31723.6557,"target_proposed":31723.66,"combined_share":0.008643,"override_applied":false,"share_historical_sales":0.005136,"share_market_potential":0.007401,"share_growth_opportunity":0.00925,"share_capacity":0.025185,"forecast_mean":15848.43,"forecast_median":15801.93,"pi80_low":14039.57,"pi80_high":17697.99,"pi95_low":13205.98,"pi95_high":18744.68,"prob_achieve":0.0,"expected_sales":15801.93,"target":31723.66,"actual_sales":14995.83,"attainment_reason":"OK","attainment_pct":47.27,"achieved":0.0,"target_difficulty":2.0076,"required_growth_pct":78.07,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T026","region":"Southeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":157413.12,"lag_4_sales":104648.57,"trailing_4q_avg":136868.02,"trailing_4q_sum":547472.06,"trailing_8q_avg":126718.5,"seasonal_naive_forecast":104648.57,"yoy_growth_pct":50.42,"market_potential":210438.74,"opportunity_gap":73570.72,"capacity_hours":546.87,"planned_workload_hours":403.23,"competition_index":0.843,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":110987.52,"benchmark_forecast_raw":145135.27,"benchmark_target_rescaled":158624.85,"is_eligible":true,"exclusion_reason":"","target_pre_round":112727.7643,"target_proposed":112727.76,"combined_share":0.030712,"override_applied":false,"share_historical_sales":0.041313,"share_market_potential":0.028557,"share_growth_opportunity":0.018138,"share_capacity":0.019927,"forecast_mean":126138.98,"forecast_median":125518.33,"pi80_low":112144.32,"pi80_high":141084.8,"pi95_low":105308.34,"pi95_high":150368.47,"prob_achieve":0.8898,"expected_sales":125518.33,"target":112727.76,"actual_sales":110987.52,"attainment_reason":"OK","attainment_pct":98.46,"achieved":0.0,"target_difficulty":0.8981,"required_growth_pct":-28.39,"review_flag":"REVIEW_HIGH_PROB"},{"territory_id":"T027","region":"Midwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":27493.33,"lag_4_sales":26594.56,"trailing_4q_avg":28042.04,"trailing_4q_sum":112168.16,"trailing_8q_avg":29325.2,"seasonal_naive_forecast":26594.56,"yoy_growth_pct":3.38,"market_potential":67710.88,"opportunity_gap":39668.84,"capacity_hours":684.92,"planned_workload_hours":408.43,"competition_index":0.396,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":26354.08,"benchmark_forecast_raw":28226.08,"benchmark_target_rescaled":30849.55,"is_eligible":true,"exclusion_reason":"","target_pre_round":38884.5743,"target_proposed":38884.58,"combined_share":0.010594,"override_applied":false,"share_historical_sales":0.008464,"share_market_potential":0.009188,"share_growth_opportunity":0.00978,"share_capacity":0.024958,"forecast_mean":31234.6,"forecast_median":31124.47,"pi80_low":27705.48,"pi80_high":34873.84,"pi95_low":26101.42,"pi95_high":37085.99,"prob_achieve":0.007,"expected_sales":31124.47,"target":38884.58,"actual_sales":26354.08,"attainment_reason":"OK","attainment_pct":67.78,"achieved":0.0,"target_difficulty":1.2493,"required_growth_pct":41.43,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T028","region":"Southwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":54509.87,"lag_4_sales":49363.97,"trailing_4q_avg":53301.66,"trailing_4q_sum":213206.63,"trailing_8q_avg":48313.97,"seasonal_naive_forecast":49363.97,"yoy_growth_pct":10.42,"market_potential":127375.34,"opportunity_gap":74073.68,"capacity_hours":582.8,"planned_workload_hours":159.84,"competition_index":0.8,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":40516.99,"benchmark_forecast_raw":52031.51,"benchmark_target_rescaled":56867.57,"is_eligible":true,"exclusion_reason":"","target_pre_round":63854.6117,"target_proposed":63854.61,"combined_share":0.017397,"override_applied":false,"share_historical_sales":0.016089,"share_market_potential":0.017285,"share_growth_opportunity":0.018262,"share_capacity":0.021237,"forecast_mean":47273.3,"forecast_median":47117.74,"pi80_low":42136.14,"pi80_high":52667.25,"pi95_low":39712.99,"pi95_high":56166.75,"prob_achieve":0.0005,"expected_sales":47117.74,"target":63854.61,"actual_sales":40516.99,"attainment_reason":"OK","attainment_pct":63.45,"achieved":0.0,"target_difficulty":1.3552,"required_growth_pct":17.14,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T029","region":"West","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":130191.19,"lag_4_sales":113763.48,"trailing_4q_avg":119575.91,"trailing_4q_sum":478303.66,"trailing_8q_avg":110365.65,"seasonal_naive_forecast":113763.48,"yoy_growth_pct":14.44,"market_potential":234519.33,"opportunity_gap":114943.41,"capacity_hours":696.06,"planned_workload_hours":160.01,"competition_index":0.719,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":112460.84,"benchmark_forecast_raw":122260.97,"benchmark_target_rescaled":133624.5,"is_eligible":true,"exclusion_reason":"","target_pre_round":118145.8475,"target_proposed":118145.85,"combined_share":0.032188,"override_applied":false,"share_historical_sales":0.036093,"share_market_potential":0.031824,"share_growth_opportunity":0.028338,"share_capacity":0.025364,"forecast_mean":113124.89,"forecast_median":112750.46,"pi80_low":100280.75,"pi80_high":126396.45,"pi95_low":94413.54,"pi95_high":134134.56,"prob_achieve":0.2989,"expected_sales":112750.46,"target":118145.85,"actual_sales":112460.84,"attainment_reason":"OK","attainment_pct":95.19,"achieved":0.0,"target_difficulty":1.0479,"required_growth_pct":-9.25,"review_flag":"NORMAL"},{"territory_id":"T030","region":"Northwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":34832.02,"lag_4_sales":29065.7,"trailing_4q_avg":34300.2,"trailing_4q_sum":137200.8,"trailing_8q_avg":32855.24,"seasonal_naive_forecast":29065.7,"yoy_growth_pct":19.84,"market_potential":67844.46,"opportunity_gap":33544.26,"capacity_hours":664.99,"planned_workload_hours":530.19,"competition_index":0.583,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":33140.75,"benchmark_forecast_raw":34041.31,"benchmark_target_rescaled":37205.27,"is_eligible":true,"exclusion_reason":"","target_pre_round":40302.9023,"target_proposed":40302.9,"combined_share":0.01098,"override_applied":false,"share_historical_sales":0.010353,"share_market_potential":0.009207,"share_growth_opportunity":0.00827,"share_capacity":0.024232,"forecast_mean":33706.19,"forecast_median":33536.68,"pi80_low":29888.19,"pi80_high":37659.72,"pi95_low":28222.12,"pi95_high":40143.4,"prob_achieve":0.0222,"expected_sales":33536.68,"target":40302.9,"actual_sales":33140.75,"attainment_reason":"OK","attainment_pct":82.23,"achieved":0.0,"target_difficulty":1.2018,"required_growth_pct":15.71,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T031","region":"Northeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":114207.03,"lag_4_sales":88613.18,"trailing_4q_avg":98878.68,"trailing_4q_sum":395514.73,"trailing_8q_avg":92538.61,"seasonal_naive_forecast":88613.18,"yoy_growth_pct":28.88,"market_potential":180265.28,"opportunity_gap":81386.6,"capacity_hours":472.65,"planned_workload_hours":367.22,"competition_index":0.268,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":93321.46,"benchmark_forecast_raw":105539.66,"benchmark_target_rescaled":115349.03,"is_eligible":true,"exclusion_reason":"","target_pre_round":91805.6993,"target_proposed":91805.7,"combined_share":0.025012,"override_applied":false,"share_historical_sales":0.029846,"share_market_potential":0.024462,"share_growth_opportunity":0.020065,"share_capacity":0.017223,"forecast_mean":92905.55,"forecast_median":92565.82,"pi80_low":82428.48,"pi80_high":103982.43,"pi95_low":77220.08,"pi95_high":110232.2,"prob_achieve":0.5336,"expected_sales":92565.82,"target":91805.7,"actual_sales":93321.46,"attainment_reason":"OK","attainment_pct":101.65,"achieved":1.0,"target_difficulty":0.9918,"required_growth_pct":-19.61,"review_flag":"NORMAL"},{"territory_id":"T032","region":"Southeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":86282.85,"lag_4_sales":78651.88,"trailing_4q_avg":80365.43,"trailing_4q_sum":321461.72,"trailing_8q_avg":76054.43,"seasonal_naive_forecast":78651.88,"yoy_growth_pct":9.7,"market_potential":129156.99,"opportunity_gap":48791.56,"capacity_hours":555.94,"planned_workload_hours":471.61,"competition_index":0.332,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":76334.44,"benchmark_forecast_raw":82191.48,"benchmark_target_rescaled":89830.76,"is_eligible":true,"exclusion_reason":"","target_pre_round":71179.5542,"target_proposed":71179.55,"combined_share":0.019393,"override_applied":false,"share_historical_sales":0.024258,"share_market_potential":0.017527,"share_growth_opportunity":0.012029,"share_capacity":0.020258,"forecast_mean":74179.85,"forecast_median":73906.04,"pi80_low":65927.51,"pi80_high":82905.76,"pi95_low":61811.04,"pi95_high":88273.63,"prob_achieve":0.6627,"expected_sales":73906.04,"target":71179.55,"actual_sales":76334.44,"attainment_reason":"OK","attainment_pct":107.24,"achieved":1.0,"target_difficulty":0.9631,"required_growth_pct":-17.5,"review_flag":"NORMAL"},{"territory_id":"T033","region":"Midwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":55002.94,"lag_4_sales":44047.75,"trailing_4q_avg":51849.85,"trailing_4q_sum":207399.39,"trailing_8q_avg":51276.86,"seasonal_naive_forecast":44047.75,"yoy_growth_pct":24.87,"market_potential":105741.63,"opportunity_gap":53891.78,"capacity_hours":392.85,"planned_workload_hours":148.4,"competition_index":0.788,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":44519.14,"benchmark_forecast_raw":53512.51,"benchmark_target_rescaled":58486.22,"is_eligible":true,"exclusion_reason":"","target_pre_round":53785.5852,"target_proposed":53785.59,"combined_share":0.014654,"override_applied":false,"share_historical_sales":0.01565,"share_market_potential":0.014349,"share_growth_opportunity":0.013286,"share_capacity":0.014315,"forecast_mean":51787.3,"forecast_median":51597.68,"pi80_low":45991.11,"pi80_high":57845.9,"pi95_low":43277.86,"pi95_high":61469.2,"prob_achieve":0.3196,"expected_sales":51597.68,"target":53785.59,"actual_sales":44519.14,"attainment_reason":"OK","attainment_pct":82.77,"achieved":0.0,"target_difficulty":1.0424,"required_growth_pct":-2.21,"review_flag":"NORMAL"},{"territory_id":"T034","region":"Southwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":100532.02,"lag_4_sales":80012.82,"trailing_4q_avg":98184.81,"trailing_4q_sum":392739.24,"trailing_8q_avg":88344.46,"seasonal_naive_forecast":80012.82,"yoy_growth_pct":25.64,"market_potential":206327.64,"opportunity_gap":108142.83,"capacity_hours":658.04,"planned_workload_hours":184.0,"competition_index":0.792,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":89156.07,"benchmark_forecast_raw":95657.0,"benchmark_target_rescaled":104547.82,"is_eligible":true,"exclusion_reason":"","target_pre_round":102714.4286,"target_proposed":102714.43,"combined_share":0.027984,"override_applied":false,"share_historical_sales":0.029636,"share_market_potential":0.027999,"share_growth_opportunity":0.026661,"share_capacity":0.023978,"forecast_mean":88573.89,"forecast_median":88205.9,"pi80_low":78669.61,"pi80_high":99035.8,"pi95_low":73907.21,"pi95_high":105378.36,"prob_achieve":0.047,"expected_sales":88205.9,"target":102714.43,"actual_sales":89156.07,"attainment_reason":"OK","attainment_pct":86.8,"achieved":0.0,"target_difficulty":1.1645,"required_growth_pct":2.17,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T035","region":"West","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":44513.46,"lag_4_sales":42711.38,"trailing_4q_avg":50299.29,"trailing_4q_sum":201197.16,"trailing_8q_avg":47885.54,"seasonal_naive_forecast":42711.38,"yoy_growth_pct":4.22,"market_potential":124709.71,"opportunity_gap":74410.42,"capacity_hours":615.13,"planned_workload_hours":181.41,"competition_index":0.286,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":45196.92,"benchmark_forecast_raw":45862.29,"benchmark_target_rescaled":50124.96,"is_eligible":true,"exclusion_reason":"","target_pre_round":62619.129,"target_proposed":62619.13,"combined_share":0.01706,"override_applied":false,"share_historical_sales":0.015182,"share_market_potential":0.016923,"share_growth_opportunity":0.018345,"share_capacity":0.022415,"forecast_mean":49017.26,"forecast_median":48796.81,"pi80_low":43517.8,"pi80_high":54863.46,"pi95_low":40894.98,"pi95_high":58383.83,"prob_achieve":0.0021,"expected_sales":48796.81,"target":62619.13,"actual_sales":45196.92,"attainment_reason":"OK","attainment_pct":72.18,"achieved":0.0,"target_difficulty":1.2833,"required_growth_pct":40.67,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T036","region":"Northwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":44294.6,"lag_4_sales":49451.79,"trailing_4q_avg":49976.17,"trailing_4q_sum":199904.67,"trailing_8q_avg":47751.09,"seasonal_naive_forecast":49451.79,"yoy_growth_pct":-10.43,"market_potential":181398.27,"opportunity_gap":131422.1,"capacity_hours":438.75,"planned_workload_hours":351.56,"competition_index":0.387,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":48977.16,"benchmark_forecast_raw":45677.2,"benchmark_target_rescaled":49922.66,"is_eligible":true,"exclusion_reason":"","target_pre_round":78905.4758,"target_proposed":78905.48,"combined_share":0.021498,"override_applied":false,"share_historical_sales":0.015085,"share_market_potential":0.024616,"share_growth_opportunity":0.0324,"share_capacity":0.015988,"forecast_mean":50672.02,"forecast_median":50499.79,"pi80_low":45002.32,"pi80_high":56548.35,"pi95_low":42431.32,"pi95_high":60296.36,"prob_achieve":0.0,"expected_sales":50499.79,"target":78905.48,"actual_sales":48977.16,"attainment_reason":"OK","attainment_pct":62.07,"achieved":0.0,"target_difficulty":1.5625,"required_growth_pct":78.14,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T037","region":"Northeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":121452.67,"lag_4_sales":107707.25,"trailing_4q_avg":120272.06,"trailing_4q_sum":481088.24,"trailing_8q_avg":116562.97,"seasonal_naive_forecast":107707.25,"yoy_growth_pct":12.76,"market_potential":213676.85,"opportunity_gap":93404.79,"capacity_hours":358.12,"planned_workload_hours":247.48,"competition_index":0.621,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":95115.6,"benchmark_forecast_raw":119496.79,"benchmark_target_rescaled":130603.4,"is_eligible":true,"exclusion_reason":"","target_pre_round":106922.0633,"target_proposed":106922.06,"combined_share":0.029131,"override_applied":false,"share_historical_sales":0.036303,"share_market_potential":0.028996,"share_growth_opportunity":0.023028,"share_capacity":0.01305,"forecast_mean":117903.05,"forecast_median":117480.93,"pi80_low":104615.25,"pi80_high":131741.85,"pi95_low":98439.08,"pi95_high":140462.61,"prob_achieve":0.8538,"expected_sales":117480.93,"target":106922.06,"actual_sales":95115.6,"attainment_reason":"OK","attainment_pct":88.96,"achieved":0.0,"target_difficulty":0.9101,"required_growth_pct":-11.96,"review_flag":"REVIEW_HIGH_PROB"},{"territory_id":"T038","region":"Southeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":38528.13,"lag_4_sales":35854.01,"trailing_4q_avg":37906.05,"trailing_4q_sum":151624.21,"trailing_8q_avg":34190.18,"seasonal_naive_forecast":35854.01,"yoy_growth_pct":7.46,"market_potential":55361.73,"opportunity_gap":17455.68,"capacity_hours":628.09,"planned_workload_hours":405.54,"competition_index":0.349,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":36097.79,"benchmark_forecast_raw":36792.95,"benchmark_target_rescaled":40212.67,"is_eligible":true,"exclusion_reason":"","target_pre_round":36630.4088,"target_proposed":36630.41,"combined_share":0.00998,"override_applied":false,"share_historical_sales":0.011442,"share_market_potential":0.007513,"share_growth_opportunity":0.004303,"share_capacity":0.022887,"forecast_mean":33314.93,"forecast_median":33226.68,"pi80_low":29610.58,"pi80_high":37138.89,"pi95_low":27875.49,"pi95_high":39515.4,"prob_achieve":0.1286,"expected_sales":33226.68,"target":36630.41,"actual_sales":36097.79,"attainment_reason":"OK","attainment_pct":98.55,"achieved":0.0,"target_difficulty":1.1024,"required_growth_pct":-4.93,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T039","region":"Midwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":61791.71,"lag_4_sales":57458.47,"trailing_4q_avg":64858.58,"trailing_4q_sum":259434.32,"trailing_8q_avg":61041.06,"seasonal_naive_forecast":57458.47,"yoy_growth_pct":7.54,"market_potential":153494.03,"opportunity_gap":88635.45,"capacity_hours":411.13,"planned_workload_hours":76.21,"competition_index":0.623,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":52254.55,"benchmark_forecast_raw":61491.45,"benchmark_target_rescaled":67206.76,"is_eligible":true,"exclusion_reason":"","target_pre_round":73218.2439,"target_proposed":73218.24,"combined_share":0.019948,"override_applied":false,"share_historical_sales":0.019577,"share_market_potential":0.020829,"share_growth_opportunity":0.021852,"share_capacity":0.014981,"forecast_mean":65051.7,"forecast_median":64791.86,"pi80_low":57763.38,"pi80_high":72644.82,"pi95_low":54407.13,"pi95_high":77263.12,"prob_achieve":0.0836,"expected_sales":64791.86,"target":73218.24,"actual_sales":52254.55,"attainment_reason":"OK","attainment_pct":71.37,"achieved":0.0,"target_difficulty":1.1301,"required_growth_pct":18.49,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T040","region":"Southwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":67240.44,"lag_4_sales":48637.2,"trailing_4q_avg":62839.86,"trailing_4q_sum":251359.46,"trailing_8q_avg":58877.92,"seasonal_naive_forecast":48637.2,"yoy_growth_pct":38.25,"market_potential":131306.94,"opportunity_gap":68467.08,"capacity_hours":285.99,"planned_workload_hours":202.26,"competition_index":0.559,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":70570.19,"benchmark_forecast_raw":63895.43,"benchmark_target_rescaled":69834.18,"is_eligible":true,"exclusion_reason":"","target_pre_round":63684.5664,"target_proposed":63684.57,"combined_share":0.017351,"override_applied":false,"share_historical_sales":0.018968,"share_market_potential":0.017818,"share_growth_opportunity":0.01688,"share_capacity":0.010421,"forecast_mean":58594.87,"forecast_median":58402.57,"pi80_low":51829.82,"pi80_high":65506.37,"pi95_low":48950.6,"pi95_high":69749.38,"prob_achieve":0.1656,"expected_sales":58402.57,"target":63684.57,"actual_sales":70570.19,"attainment_reason":"OK","attainment_pct":110.81,"achieved":1.0,"target_difficulty":1.0904,"required_growth_pct":-5.29,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T041","region":"West","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":106342.94,"lag_4_sales":99114.26,"trailing_4q_avg":116722.21,"trailing_4q_sum":466888.82,"trailing_8q_avg":109400.06,"seasonal_naive_forecast":99114.26,"yoy_growth_pct":7.29,"market_potential":190483.05,"opportunity_gap":73760.84,"capacity_hours":553.57,"planned_workload_hours":123.57,"competition_index":0.72,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":114535.76,"benchmark_forecast_raw":107565.79,"benchmark_target_rescaled":117563.47,"is_eligible":true,"exclusion_reason":"","target_pre_round":100942.1551,"target_proposed":100942.16,"combined_share":0.027501,"override_applied":false,"share_historical_sales":0.035232,"share_market_potential":0.025849,"share_growth_opportunity":0.018185,"share_capacity":0.020172,"forecast_mean":108515.99,"forecast_median":108148.88,"pi80_low":96228.21,"pi80_high":121162.73,"pi95_low":90772.83,"pi95_high":128634.93,"prob_achieve":0.7765,"expected_sales":108148.88,"target":100942.16,"actual_sales":114535.76,"attainment_reason":"OK","attainment_pct":113.47,"achieved":1.0,"target_difficulty":0.9334,"required_growth_pct":-5.08,"review_flag":"NORMAL"},{"territory_id":"T042","region":"Northwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":87828.15,"lag_4_sales":69233.23,"trailing_4q_avg":82314.79,"trailing_4q_sum":329259.15,"trailing_8q_avg":81902.12,"seasonal_naive_forecast":69233.23,"yoy_growth_pct":26.86,"market_potential":229238.61,"opportunity_gap":146923.82,"capacity_hours":374.44,"planned_workload_hours":155.03,"competition_index":0.531,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":84157.24,"benchmark_forecast_raw":85457.74,"benchmark_target_rescaled":93400.59,"is_eligible":true,"exclusion_reason":"","target_pre_round":102330.4397,"target_proposed":102330.44,"combined_share":0.02788,"override_applied":false,"share_historical_sales":0.024846,"share_market_potential":0.031108,"share_growth_opportunity":0.036222,"share_capacity":0.013644,"forecast_mean":84918.72,"forecast_median":84566.36,"pi80_low":75147.31,"pi80_high":95134.74,"pi95_low":70855.17,"pi95_high":100859.08,"prob_achieve":0.0164,"expected_sales":84566.36,"target":102330.44,"actual_sales":84157.24,"attainment_reason":"OK","attainment_pct":82.24,"achieved":0.0,"target_difficulty":1.2101,"required_growth_pct":16.51,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T043","region":"Northeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":38628.43,"lag_4_sales":34641.42,"trailing_4q_avg":35733.85,"trailing_4q_sum":142935.41,"trailing_8q_avg":36246.6,"seasonal_naive_forecast":34641.42,"yoy_growth_pct":11.51,"market_potential":143112.98,"opportunity_gap":107379.13,"capacity_hours":593.21,"planned_workload_hours":294.74,"competition_index":0.826,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":37104.3,"benchmark_forecast_raw":37675.7,"benchmark_target_rescaled":41177.46,"is_eligible":true,"exclusion_reason":"","target_pre_round":64587.7226,"target_proposed":64587.72,"combined_share":0.017597,"override_applied":false,"share_historical_sales":0.010786,"share_market_potential":0.01942,"share_growth_opportunity":0.026473,"share_capacity":0.021616,"forecast_mean":38095.81,"forecast_median":37952.09,"pi80_low":33859.2,"pi80_high":42462.92,"pi95_low":31821.51,"pi95_high":45280.58,"prob_achieve":0.0,"expected_sales":37952.09,"target":64587.72,"actual_sales":37104.3,"attainment_reason":"OK","attainment_pct":57.45,"achieved":0.0,"target_difficulty":1.7018,"required_growth_pct":67.2,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T044","region":"Southeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":51969.54,"lag_4_sales":42029.9,"trailing_4q_avg":46592.58,"trailing_4q_sum":186370.3,"trailing_8q_avg":44137.04,"seasonal_naive_forecast":42029.9,"yoy_growth_pct":23.65,"market_potential":83117.82,"opportunity_gap":36525.25,"capacity_hours":356.95,"planned_workload_hours":266.41,"competition_index":0.402,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":50093.74,"benchmark_forecast_raw":48836.54,"benchmark_target_rescaled":53375.64,"is_eligible":true,"exclusion_reason":"","target_pre_round":44452.1038,"target_proposed":44452.1,"combined_share":0.012111,"override_applied":false,"share_historical_sales":0.014064,"share_market_potential":0.011279,"share_growth_opportunity":0.009005,"share_capacity":0.013007,"forecast_mean":43034.37,"forecast_median":42845.99,"pi80_low":38262.07,"pi80_high":47989.69,"pi95_low":35939.04,"pi95_high":51131.31,"prob_achieve":0.3389,"expected_sales":42845.99,"target":44452.1,"actual_sales":50093.74,"attainment_reason":"OK","attainment_pct":112.69,"achieved":1.0,"target_difficulty":1.0375,"required_growth_pct":-14.47,"review_flag":"NORMAL"},{"territory_id":"T045","region":"Midwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":33435.6,"lag_4_sales":28286.78,"trailing_4q_avg":32021.9,"trailing_4q_sum":128087.58,"trailing_8q_avg":31895.76,"seasonal_naive_forecast":28286.78,"yoy_growth_pct":18.2,"market_potential":98287.89,"opportunity_gap":66265.99,"capacity_hours":688.64,"planned_workload_hours":524.88,"competition_index":0.676,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":32788.7,"benchmark_forecast_raw":32819.66,"benchmark_target_rescaled":35870.08,"is_eligible":true,"exclusion_reason":"","target_pre_round":50080.5144,"target_proposed":50080.52,"combined_share":0.013644,"override_applied":false,"share_historical_sales":0.009666,"share_market_potential":0.013338,"share_growth_opportunity":0.016337,"share_capacity":0.025093,"forecast_mean":33106.45,"forecast_median":32977.74,"pi80_low":29378.08,"pi80_high":36956.27,"pi95_low":27631.38,"pi95_high":39178.62,"prob_achieve":0.0,"expected_sales":32977.74,"target":50080.52,"actual_sales":32788.7,"attainment_reason":"OK","attainment_pct":65.47,"achieved":0.0,"target_difficulty":1.5186,"required_growth_pct":49.78,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T046","region":"Southwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":106170.49,"lag_4_sales":60969.0,"trailing_4q_avg":90336.47,"trailing_4q_sum":361345.88,"trailing_8q_avg":86273.76,"seasonal_naive_forecast":60969.0,"yoy_growth_pct":74.14,"market_potential":232620.75,"opportunity_gap":142284.28,"capacity_hours":546.12,"planned_workload_hours":161.32,"competition_index":0.348,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":87893.53,"benchmark_forecast_raw":98211.8,"benchmark_target_rescaled":107340.08,"is_eligible":true,"exclusion_reason":"","target_pre_round":107847.2001,"target_proposed":107847.2,"combined_share":0.029383,"override_applied":false,"share_historical_sales":0.027267,"share_market_potential":0.031567,"share_growth_opportunity":0.035078,"share_capacity":0.0199,"forecast_mean":89702.23,"forecast_median":89422.21,"pi80_low":79748.99,"pi80_high":100025.68,"pi95_low":74636.55,"pi95_high":106523.33,"prob_achieve":0.0174,"expected_sales":89422.21,"target":107847.2,"actual_sales":87893.53,"attainment_reason":"OK","attainment_pct":81.5,"achieved":0.0,"target_difficulty":1.206,"required_growth_pct":1.58,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T047","region":"West","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":37467.7,"lag_4_sales":29813.76,"trailing_4q_avg":34817.83,"trailing_4q_sum":139271.31,"trailing_8q_avg":33042.84,"seasonal_naive_forecast":29813.76,"yoy_growth_pct":25.67,"market_potential":61257.74,"opportunity_gap":26439.91,"capacity_hours":661.34,"planned_workload_hours":387.48,"competition_index":0.455,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":30977.69,"benchmark_forecast_raw":35697.76,"benchmark_target_rescaled":39015.68,"is_eligible":true,"exclusion_reason":"","target_pre_round":38213.5196,"target_proposed":38213.52,"combined_share":0.010411,"override_applied":false,"share_historical_sales":0.010509,"share_market_potential":0.008313,"share_growth_opportunity":0.006518,"share_capacity":0.024099,"forecast_mean":32985.54,"forecast_median":32869.42,"pi80_low":29261.41,"pi80_high":36855.91,"pi95_low":27448.8,"pi95_high":39117.52,"prob_achieve":0.0441,"expected_sales":32869.42,"target":38213.52,"actual_sales":30977.69,"attainment_reason":"OK","attainment_pct":81.06,"achieved":0.0,"target_difficulty":1.1626,"required_growth_pct":1.99,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T048","region":"Northwest","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":77008.4,"lag_4_sales":76441.96,"trailing_4q_avg":82761.89,"trailing_4q_sum":331047.55,"trailing_8q_avg":77457.48,"seasonal_naive_forecast":76441.96,"yoy_growth_pct":0.74,"market_potential":189542.68,"opportunity_gap":106780.79,"capacity_hours":596.78,"planned_workload_hours":340.04,"competition_index":0.527,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":74594.43,"benchmark_forecast_raw":77188.03,"benchmark_target_rescaled":84362.26,"is_eligible":true,"exclusion_reason":"","target_pre_round":92305.7284,"target_proposed":92305.73,"combined_share":0.025148,"override_applied":false,"share_historical_sales":0.024981,"share_market_potential":0.025721,"share_growth_opportunity":0.026325,"share_capacity":0.021746,"forecast_mean":78379.55,"forecast_median":78018.82,"pi80_low":69596.94,"pi80_high":87772.4,"pi95_low":65419.52,"pi95_high":93288.12,"prob_achieve":0.0319,"expected_sales":78018.82,"target":92305.73,"actual_sales":74594.43,"attainment_reason":"OK","attainment_pct":80.81,"achieved":0.0,"target_difficulty":1.1831,"required_growth_pct":19.86,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T049","region":"Northeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":85450.88,"lag_4_sales":77438.3,"trailing_4q_avg":82693.37,"trailing_4q_sum":330773.48,"trailing_8q_avg":84106.91,"seasonal_naive_forecast":77438.3,"yoy_growth_pct":10.35,"market_potential":188328.74,"opportunity_gap":105635.37,"capacity_hours":715.4,"planned_workload_hours":317.29,"competition_index":0.555,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":87684.16,"benchmark_forecast_raw":84913.29,"benchmark_target_rescaled":92805.54,"is_eligible":true,"exclusion_reason":"","target_pre_round":93473.1894,"target_proposed":93473.19,"combined_share":0.025466,"override_applied":false,"share_historical_sales":0.02496,"share_market_potential":0.025556,"share_growth_opportunity":0.026043,"share_capacity":0.026069,"forecast_mean":87492.66,"forecast_median":87241.44,"pi80_low":77680.54,"pi80_high":97736.8,"pi95_low":73195.58,"pi95_high":103916.41,"prob_achieve":0.2161,"expected_sales":87241.44,"target":93473.19,"actual_sales":87684.16,"attainment_reason":"OK","attainment_pct":93.81,"achieved":0.0,"target_difficulty":1.0714,"required_growth_pct":9.39,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T050","region":"Southeast","quarter_start":"2024-10-01","as_of_date":"2024-09-30","n_hist_quarters":15,"lag_1_sales":85320.74,"lag_4_sales":68168.1,"trailing_4q_avg":76676.46,"trailing_4q_sum":306705.85,"trailing_8q_avg":72294.3,"seasonal_naive_forecast":68168.1,"yoy_growth_pct":25.16,"market_potential":103960.19,"opportunity_gap":27283.73,"capacity_hours":416.09,"planned_workload_hours":258.94,"competition_index":0.333,"is_new_territory":false,"is_zero_capacity":false,"is_intermittent_sales":false,"recorded_target":null,"actual_sales_eval_only":71941.69,"benchmark_forecast_raw":80110.16,"benchmark_target_rescaled":87555.99,"is_eligible":true,"exclusion_reason":"","target_pre_round":60016.8119,"target_proposed":60016.81,"combined_share":0.016351,"override_applied":false,"share_historical_sales":0.023144,"share_market_potential":0.014107,"share_growth_opportunity":0.006726,"share_capacity":0.015162,"forecast_mean":67776.7,"forecast_median":67530.94,"pi80_low":60367.31,"pi80_high":75703.22,"pi95_low":56901.84,"pi95_high":80305.58,"prob_achieve":0.9105,"expected_sales":67530.94,"target":60016.81,"actual_sales":71941.69,"attainment_reason":"OK","attainment_pct":119.87,"achieved":1.0,"target_difficulty":0.8887,"required_growth_pct":-29.66,"review_flag":"REVIEW_HIGH_PROB"}],"allocation":{"total_goal":3670444.34,"pre_round_total":3670444.34,"post_round_total":3670444.34,"rounding_residual":0.0,"reconciled":true,"requested_weights":{"historical_sales":0.4,"market_potential":0.3,"growth_opportunity":0.2,"capacity":0.1},"effective_weights":{"historical_sales":0.4,"market_potential":0.3,"growth_opportunity":0.2,"capacity":0.1},"zero_factors_redistributed":[],"eligible_territories":50,"excluded_territories":0,"override_count":0},"diagnostics":{"status":"OK","chains":4,"parameters_checked":114,"max_rhat":1.00141,"min_ess_bulk":4769.9,"min_ess_tail":2766.3,"divergences":0,"max_treedepth_hits":0,"stable":true,"model":"hierarchical_pymc_log1p_normal","model_version":"gaussian-marginal-v1","mode":"full","seed":42,"cutoff_quarter":"2024-10-01","n_train_rows":750,"n_posterior_draws":8000,"tune_per_chain":1500,"draws_per_chain":2000,"target_accept":0.97,"cache_hit":true,"input_key":"40e18393396efca995590c8f","bundled_demo":true},"fairness":{"status":"OK","n_valid_rows":50,"underpowered":false,"overall_mean_attainment_pct":83.22,"overall_std_attainment_pct":19.44,"overall_achievement_rate_pct":16.0,"max_regional_mean_gap_pct":35.48,"group_summary":[{"region":"Midwest","n":8,"mean_attainment_pct":67.88,"median_attainment_pct":69.58,"sales_weighted_attainment_pct":70.87,"std_attainment_pct":15.21,"achievement_rate_pct":0.0,"mean_target_difficulty":1.3347},{"region":"Northwest","n":8,"mean_attainment_pct":71.12,"median_attainment_pct":71.2,"sales_weighted_attainment_pct":72.38,"std_attainment_pct":10.28,"achievement_rate_pct":0.0,"mean_target_difficulty":1.3492},{"region":"Northeast","n":9,"mean_attainment_pct":75.48,"median_attainment_pct":81.13,"sales_weighted_attainment_pct":82.18,"std_attainment_pct":18.26,"achievement_rate_pct":11.1,"mean_target_difficulty":1.3501},{"region":"Southwest","n":8,"mean_attainment_pct":89.54,"median_attainment_pct":91.81,"sales_weighted_attainment_pct":90.56,"std_attainment_pct":13.51,"achievement_rate_pct":12.5,"mean_target_difficulty":1.1553},{"region":"West","n":8,"mean_attainment_pct":90.39,"median_attainment_pct":94.56,"sales_weighted_attainment_pct":94.91,"std_attainment_pct":15.16,"achievement_rate_pct":25.0,"mean_target_difficulty":1.1058},{"region":"Southeast","n":9,"mean_attainment_pct":103.36,"median_attainment_pct":99.57,"sales_weighted_attainment_pct":110.72,"std_attainment_pct":18.11,"achievement_rate_pct":44.4,"mean_target_difficulty":1.0862}],"anova":{"f_stat":6.6565,"p_value":0.000108,"eta_squared":0.4307},"kruskal_wallis":{"h_stat":21.4441,"p_value":0.000668},"correlations":[{"feature":"lag_1_sales","n":50,"pearson_r":0.5559,"pearson_p":2.8e-05,"spearman_rho":0.5058,"spearman_p":0.000179},{"feature":"yoy_growth_pct","n":50,"pearson_r":0.23,"pearson_p":0.108104,"spearman_rho":0.3045,"spearman_p":0.031559},{"feature":"market_potential","n":50,"pearson_r":0.0561,"pearson_p":0.698971,"spearman_rho":0.0776,"spearman_p":0.591979},{"feature":"competition_index","n":50,"pearson_r":-0.0979,"pearson_p":0.498938,"spearman_rho":-0.0922,"spearman_p":0.524225},{"feature":"capacity_hours","n":50,"pearson_r":-0.4128,"pearson_p":0.002892,"spearman_rho":-0.4387,"spearman_p":0.00144}],"regression":{"status":"OK","n_obs":50,"r_squared":0.8035,"adj_r_squared":0.7532,"clustered_by":"territory_id","coefficients":[{"term":"Intercept","coef":77.063,"se":2.848,"ci_low":71.481,"ci_high":82.645,"p_value":0.0,"p_value_fdr_bh":0.0},{"term":"C(region)[T.Northeast]","coef":2.705,"se":4.728,"ci_low":-6.563,"ci_high":11.972,"p_value":0.567297,"p_value_fdr_bh":0.567297},{"term":"C(region)[T.Northwest]","coef":2.845,"se":3.861,"ci_low":-4.723,"ci_high":10.412,"p_value":0.461292,"p_value_fdr_bh":0.507421},{"term":"C(region)[T.Southeast]","coef":15.275,"se":3.91,"ci_low":7.613,"ci_high":22.938,"p_value":9.3e-05,"p_value_fdr_bh":0.000257},{"term":"C(region)[T.Southwest]","coef":9.98,"se":5.305,"ci_low":-0.418,"ci_high":20.379,"p_value":0.059952,"p_value_fdr_bh":0.094211},{"term":"C(region)[T.West]","coef":5.424,"se":5.13,"ci_low":-4.63,"ci_high":15.479,"p_value":0.290344,"p_value_fdr_bh":0.354865},{"term":"_z_lag_1_sales","coef":21.245,"se":3.127,"ci_low":15.116,"ci_high":27.374,"p_value":0.0,"p_value_fdr_bh":0.0},{"term":"_z_yoy_growth_pct","coef":-2.897,"se":1.531,"ci_low":-5.898,"ci_high":0.105,"p_value":0.058534,"p_value_fdr_bh":0.094211},{"term":"_z_market_potential","coef":-14.124,"se":2.275,"ci_low":-18.584,"ci_high":-9.664,"p_value":0.0,"p_value_fdr_bh":0.0},{"term":"_z_competition_index","coef":-1.754,"se":1.415,"ci_low":-4.527,"ci_high":1.019,"p_value":0.214959,"p_value_fdr_bh":0.295568},{"term":"_z_capacity_hours","coef":-4.402,"se":1.378,"ci_low":-7.104,"ci_high":-1.701,"p_value":0.001403,"p_value_fdr_bh":0.003086}]},"review_flag_counts":{"REVIEW_LOW_PROB":37,"NORMAL":9,"REVIEW_HIGH_PROB":4},"interpretation_note":"Flags and statistical tests highlight systematic differences for managerial review only. A non-significant p-value does NOT prove fairness. Applying alternative targets to historical sales is a fixed-sales simulation and cannot prove causal rep response."},"sensitivity":[{"preset":"proposed_default","weights":{"historical_sales":0.4,"market_potential":0.3,"growth_opportunity":0.2,"capacity":0.1},"reconciled":true,"std_attainment_pct":19.44,"regional_mean_gap_pct":35.47,"median_required_growth_pct":9.75},{"preset":"no_growth_gap","weights":{"historical_sales":0.5,"market_potential":0.375,"growth_opportunity":0.0,"capacity":0.125},"reconciled":true,"std_attainment_pct":15.32,"regional_mean_gap_pct":24.91,"median_required_growth_pct":8.84},{"preset":"historical_heavy","weights":{"historical_sales":0.7,"market_potential":0.15,"growth_opportunity":0.1,"capacity":0.05},"reconciled":true,"std_attainment_pct":12.52,"regional_mean_gap_pct":22.58,"median_required_growth_pct":8.28},{"preset":"equal_weight","weights":{"historical_sales":0.25,"market_potential":0.25,"growth_opportunity":0.25,"capacity":0.25},"reconciled":true,"std_attainment_pct":25.33,"regional_mean_gap_pct":38.95,"median_required_growth_pct":10.42},{"preset":"potential_heavy","weights":{"historical_sales":0.2,"market_potential":0.5,"growth_opportunity":0.2,"capacity":0.1},"reconciled":true,"std_attainment_pct":23.34,"regional_mean_gap_pct":43.74,"median_required_growth_pct":9.38}],"answers":{"Which territories have the hardest targets?":{"supported":true,"intent":"hardest_targets","period":"2024-10-01","method":"proposed_default","answer":"Top 5 territories with the highest `target_difficulty` for `2024-10-01` (`proposed_default`).","evidence":[{"territory_id":"T025","region":"Northeast","target_difficulty":2.0076,"target":31723.66},{"territory_id":"T021","region":"Midwest","target_difficulty":1.7641,"target":97606.52},{"territory_id":"T043","region":"Northeast","target_difficulty":1.7018,"target":64587.72},{"territory_id":"T009","region":"Midwest","target_difficulty":1.6943,"target":69571.47},{"territory_id":"T012","region":"Northwest","target_difficulty":1.6127,"target":92601.63}],"question":"Which territories have the hardest targets?"},"Which regions miss targets?":{"supported":true,"intent":"regional_misses","period":"2024-10-01","method":"proposed_default","answer":"Regions ranked by quota miss rate (`actual \u003c target`) for `2024-10-01` (`proposed_default`).","evidence":[{"region":"Midwest","n":8,"miss_rate_pct":100.0,"mean_attainment_pct":67.88},{"region":"Northwest","n":8,"miss_rate_pct":100.0,"mean_attainment_pct":71.12},{"region":"Northeast","n":9,"miss_rate_pct":88.9,"mean_attainment_pct":75.48},{"region":"Southwest","n":8,"miss_rate_pct":87.5,"mean_attainment_pct":89.54},{"region":"West","n":8,"miss_rate_pct":75.0,"mean_attainment_pct":90.39},{"region":"Southeast","n":9,"miss_rate_pct":55.6,"mean_attainment_pct":103.36}],"question":"Which regions miss targets?"},"How is previous sales volume associated with attainment?":{"supported":true,"intent":"sales_attainment_corr","period":"2024-10-01","method":"proposed_default","answer":"Across `n=50` territories (`2024-10-01`): Pearson `r=0.5559` (p=2.8e-05), Spearman `rho=0.5058` (p=0.000179) between `lag_1_sales` and `attainment_pct`. Exploratory association only \u2014 does not establish causality.","evidence":[{"feature":"lag_1_sales","n":50,"pearson_r":0.5559,"pearson_p":2.8e-05,"spearman_rho":0.5058,"spearman_p":0.000179}],"question":"How is previous sales volume associated with attainment?"},"What changes if market potential gets 40% weight?":{"supported":true,"intent":"what_if_potential_40","period":"2024-10-01","method":"what_if_35_40_15_10","answer":"Reweighting to `35% historical_sales / 40% market_potential / 15% growth_opportunity / 10% capacity` (reconciled total: `$3,670,444.34`). Showing top 5 largest absolute target shifts.","evidence":[{"territory_id":"T021","region":"Midwest","target":97606.52,"target_alt":98098.86,"delta":492.34},{"territory_id":"T026","region":"Southeast","target":112727.76,"target_alt":112300.01,"delta":-427.75},{"territory_id":"T011","region":"West","target":98092.5,"target_alt":97727.06,"delta":-365.44},{"territory_id":"T036","region":"Northwest","target":78905.48,"target_alt":79226.35,"delta":320.87},{"territory_id":"T020","region":"Southeast","target":124327.58,"target_alt":124010.2,"delta":-317.38}],"question":"What changes if market potential gets 40% weight?"},"Which targets warrant review?":{"supported":true,"intent":"review_flags","period":"2024-10-01","method":"proposed_default","answer":"Found **41** territory targets flagged for managerial review (`2024-10-01`).","evidence":[{"territory_id":"T001","region":"Northeast","target":90759.71,"prob_achieve":0.0,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T002","region":"Southeast","target":60253.65,"prob_achieve":0.0,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T003","region":"Midwest","target":97257.88,"prob_achieve":0.1455,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T004","region":"Southwest","target":76098.25,"prob_achieve":0.0696,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T005","region":"West","target":84520.94,"prob_achieve":0.0001,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T006","region":"Northwest","target":53350.92,"prob_achieve":0.0,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T007","region":"Northeast","target":36383.09,"prob_achieve":0.0471,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T008","region":"Southeast","target":35439.55,"prob_achieve":0.0003,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T009","region":"Midwest","target":69571.47,"prob_achieve":0.0,"review_flag":"REVIEW_LOW_PROB"},{"territory_id":"T010","region":"Southwest","target":38665.38,"prob_achieve":0.0584,"review_flag":"REVIEW_LOW_PROB"}],"question":"Which targets warrant review?"}}}
+let plan=first, presetName='proposed_default'
+function show(page='Dashboard',answer=null,error=null){
+  workspace({parentElement:document,data:{...info,...plan,page,answer,error},setTriggerValue:change})
+}
+async function change(_,req){
+  try {
+    if(req.kind==='ask') return show(req.page,plan.answers[req.question])
+    const q=req.quarter||plan.quarter
+    const name=req.preset||presetName
+    if(!info.quarters.slice(1).includes(q)||!Object.hasOwn(info.presets,name)) throw Error()
+    if(q===first.quarter && name==='proposed_default') plan=first
+    else {
+      const res=await fetch('reports/'+q+'-'+name+'.json')
+      if(!res.ok) throw Error()
+      plan=await res.json()
+    }
+    presetName=name
+    show(req.page)
+  }catch{
+    show(req.page,null,'The selected report could not load. Check your connection and try again.')
+  }
+}
+show()
+</script>
+</body>
+</html>
