@@ -41,7 +41,7 @@ async function change(_,req){
     show(req.page,null,'The selected report could not load. Check your connection and try again.')
   }
 }
-show()
+show(location.hash==="#risk"?"Risk lab":"Dashboard")
 </script>
 </body>
 </html>

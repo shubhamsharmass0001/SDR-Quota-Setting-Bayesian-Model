@@ -8,6 +8,21 @@ Explore sales and quota attainment across 50 synthetic territories. Expand a reg
 
 [![QuotaPlan sales report for Q4 2024 showing sales, regional attainment, and Southeast quota components](docs/quotaplan-dashboard.png)](https://shubhamsharmass0001.github.io/SDR-Quota-Setting-Bayesian-Model/)
 
+### [Open the Risk lab](https://shubhamsharmass0001.github.io/SDR-Quota-Setting-Bayesian-Model/#risk)
+
+Try Q4 2024 with a 60% desired hit chance. The combined territory thresholds are $3,093,600.89, while the national goal is $3,670,444.34. Keeping the goal fixed requires another $576,843.45 in quotas. The suggested plan shows what this means for each territory. Select **Competitor entry**, choose **Northeast** and open **T001** to inspect the change. Download the recommendations to compare scenarios. The active allocation remains unchanged.
+
+| Question | How the Risk lab answers it |
+|---|---|
+| Can we reach the national goal? | Monte Carlo simulation sums sales across territories within each of 2,000 joint posterior predictive draws. It reports the hit rate and the central 80% sales interval. |
+| What if conditions change? | Demand, competitor and capacity scenarios apply an explicit sales percentage to a region or the whole country. These are user assumptions. The model does not estimate their causal effects. |
+| What quota fits a desired probability? | The optimizer starts from each territory’s empirical sales threshold for the requested chance. It minimizes the sum of squared quota changes divided by each territory’s squared 80% interval width, subject to nonnegative quotas and the fixed budget. Largest remainders reconcile cents. The final probability may differ from the request. |
+| Is opportunity comparable? | Bayesian fairness compares regional mean hit chances and estimates how often a region trails the remaining territories by more than 10 percentage points under recommended quotas. This review threshold does not establish bias. |
+| Are probabilities reliable? | Calibration groups earlier default-plan forecasts into five probability bands and compares predicted chances with realized hit rates. The Brier score averages squared errors. The selected quarter and later outcomes are excluded. |
+| Why this target? | Select any territory to see approximate contributions from original allocation weights, shock impact, probability threshold, budget adjustment and revised chance. |
+
+The lab uses the bundled synthetic forecasts. Each fourth draw from the original 8,000 is retained in matching order across territories. The full Forecasts view uses all draws. To rebuild joint samples from original fits, run `python -m src.app.risk` with the original historical files in `.cache/history` and the bundled Q4 fit. Sorted marginal samples alone cannot recover joint draws. Run `node tests/risk.cjs` and `python -m pytest -q` to check the implementation.
+
 > **Attribution & Disclaimer:** Extends [`AKapett/SDR_Quota_Setting_Bayesian_Model`](https://github.com/AKapett/SDR_Quota_Setting_Bayesian_Model) while preserving the original notebook ([`SDR  Quota Forecasting & Rep Bayesian.ipynb`](SDR%20%20Quota%20Forecasting%20%26%20Rep%20Bayesian.ipynb)) and [Tableau Public Story](https://public.tableau.com/views/SDRQuarterlyIntelligence-Performance-Trends/Story1?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link). Original Kaggle source: [Salesforce Sales Quota Data](https://www.kaggle.com/datasets/rahuldhanola/salesforce-sales-quota-data).  
 > All bundled/integrated runs use **100% synthetic data** and pseudonymous IDs (`T001..T050`). This is an independent portfolio simulation, not an internal company framework.
 

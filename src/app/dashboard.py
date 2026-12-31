@@ -14,7 +14,7 @@ APP = Path(__file__).resolve().parent
 if str(APP.parents[1]) not in sys.path:
     sys.path.insert(0, str(APP.parents[1]))
 
-from src.app import demo
+from src.app import demo, risk
 
 # Community Cloud mounts the checkout under /mount/src. During a rolling
 # deployment the previous environment can still contain the sampler.
@@ -103,7 +103,8 @@ if "panel" not in state:
 
 ds, info = state.panel
 frame, plan = state.plan
-response = {"page": req.get("page", "Dashboard"), "error": state.pop("source_error", None)}
+initial_view = "Risk lab" if st.query_params.get("view") == "risk" else "Dashboard"
+response = {"page": req.get("page", initial_view), "error": state.pop("source_error", None)}
 try:
     if kind in ("plan", "source", "quarter", "fit"):
         candidate = state.panel
@@ -137,11 +138,19 @@ except FileNotFoundError:
 except Exception as exc:
     response["error"] = str(exc) or "Could not process this request."
 
+if state.panel[1]["source"] == "standalone_synthetic":
+    archive = saved if DEMO_MODE else reports(demo.SNAPSHOT.stat().st_mtime_ns)
+    active = state.plan[1]
+    snapshot = archive["reports"].get(active["quarter"])
+    if snapshot and (DEMO_MODE or active["diagnostics"].get("bundled_demo")):
+        response["joint"] = risk.samples(snapshot)
+        response["calibration"] = risk.calibration(archive["reports"], active["quarter"])
+
 workspace = st.components.v2.component(
     "quota_workspace",
     html='<div id="quota"></div>',
     css=(APP / "workspace.css").read_text(),
-    js=(APP / "workspace.js").read_text(),
+    js=(APP / "risk.js").read_text() + (APP / "workspace.js").read_text(),
 )
 workspace(
     key="planner", on_request_change=receive,

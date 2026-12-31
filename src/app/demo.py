@@ -60,6 +60,7 @@ def generate():
     from src.app.planning import build_plan, load_panel
     from src.quota.bayesian import fit_hierarchical_bayesian_forecast, forecast_key
     from src.quota.config import CACHE_DIR
+    from src.app.risk import generate_quarter
 
     ds, info = load_panel("synthetic")
     reports, history = {}, {}
@@ -73,6 +74,7 @@ def generate():
             raise RuntimeError(f"Missing forecast for {quarter}: {diag}")
         key = forecast_key(ds.territories, ds.territory_period, quarter)
         diag.update(input_key=key, bundled_demo=True, cache_hit=True)
+        generate_quarter(key, draws)
         if not bundled:
             history[key] = _encode(draws)
             restored = _decode(history[key], ds.territories.territory_id)

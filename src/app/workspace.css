@@ -581,3 +581,14 @@ option{color:var(--ink);background:var(--surface)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
 }
+
+.riskControls{display:flex;gap:12px;flex-wrap:wrap}
+.riskControls>div{flex:1 1 155px;min-width:0}
+.riskControls small{display:block;margin-bottom:6px;color:var(--dim)}
+.riskControls .select{width:100%}
+.riskSummary{padding:1em;border-radius:18px;background:var(--detail)}
+.riskSummary .row{padding:.45em 0;flex-wrap:wrap}
+.riskSummary .row:last-child{color:var(--tone)}
+.riskBars>div{display:grid;grid-template-columns:5em 1fr 4em;align-items:center;gap:8px;margin:.7em 0}
+.riskBars i,.riskBars b{display:block;height:10px;background:var(--block);border-radius:10px}
+.riskBars strong{text-align:right}

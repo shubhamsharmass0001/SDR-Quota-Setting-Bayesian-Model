@@ -1,6 +1,7 @@
 // This component owns the responsive UI. Only model and import actions need a Python rerun.
 export default function workspace({parentElement, data: d, setTriggerValue}) {
   const root = parentElement.querySelector('#quota')
+  root.activeReport=d
   const $ = selector => root.querySelector(selector)
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))
   const icon = (name, size=19) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d.icons[name]}</svg>`
@@ -29,7 +30,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
     const group = d.rows.filter(r=>r.region===region)
     return {region,sales:sum(group,'actual_sales'),goal:sum(group,'target')}
   }).sort((a,b)=>b.sales-a.sales)
-  const nav = {Dashboard:'layout-grid', Analytics:'chart-column', Allocation:'layers', Forecasts:'chart-line',
+  const nav = {Dashboard:'layout-grid', Analytics:'chart-column', Allocation:'layers', Forecasts:'chart-line', 'Risk lab':'target',
     Fairness:'scale', Backtesting:'history', 'Data quality':'database', Assistant:'sparkles', Settings:'settings'}
   const pages = Object.keys(nav)
   const diag = d.diagnostics
@@ -90,7 +91,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
         </details></div>
       </details>
       <details open><summary>Reports ${icon('chevron-down',16)}</summary><div class="branch">
-        ${link('Forecasts','Forecasts',alerts.length)}${link('Fairness') }${link('Backtesting')}
+        ${link('Forecasts','Forecasts',alerts.length)}${link('Risk lab')}${link('Fairness') }${link('Backtesting')}
       </div></details>
       <details open><summary>Workspace ${icon('chevron-down',16)}</summary><div class="branch">
         ${link('Data quality') }${link('Assistant') }${link('Settings')}
@@ -425,6 +426,80 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       metric('Eligible territories',d.allocation.eligible_territories,'Across '+regions.length+' regions','map-pin'))+territories()
   }
 
+  const scenario={scope:'National',shift:'0',chance:'60',event:'Demand change'}
+  let simulation
+  function calibration(){
+    const bins=d.calibration||[]
+    const count=sum(bins,'count')
+    if(!count) return section('Forecast calibration',note('No earlier saved quarters. Choose a later quarter to evaluate forecast reliability.'))
+    const groups=bins.map((b,i)=>({band:i*20+'–'+(i+1)*20+'%',count:b.count,
+      expected:b.count?100*b.predicted/b.count:null,observed:b.count?100*b.hits/b.count:null,
+      gap:b.count?100*(b.hits-b.predicted)/b.count:null}))
+    return section('Forecast calibration',note('Earlier quarters only · default plan · '+fmt(count)+' territory observations. A well-calibrated 60% forecast should hit about 6 times in 10. Small groups are noisy.')+
+      table(groups,[['Chance','band'],['Cases','count'],['Predicted','expected',percent],['Hit rate','observed',percent],['Gap (pp)','gap',v=>fmt(v,1)]])+
+      note('Brier score '+fmt(sum(bins,'squared')/count,3)+' · mean squared probability error, lower is better. Historical scores stay fixed when you change a scenario.'))
+  }
+  function riskLab(){
+    if(!d.joint){
+      if(d.staticDemo && !d.loadFailed){
+        if(!d.pending){
+          d.pending=true
+          fetch('reports/'+d.quarter+'-joint.json').then(res=>{
+            if(!res.ok) throw Error()
+            return res.json()
+          }).then(data=>{d.joint=data}).catch(()=>{d.loadFailed=true}).finally(()=>{
+            if(root.activeReport===d && ui.page==='Risk lab') render()
+          })
+        }
+        return section('Monte Carlo simulation',note('Loading joint forecasts…'))
+      }
+      return section('Risk lab',note(d.loadFailed?'Forecasts could not load. Refresh to try again.':'Select a saved synthetic quarter to explore the simulation.'))
+    }
+    simulation=riskModel(d.joint,d.rows,d.goal,scenario)
+    const s=simulation
+    const control=(key,title,opts)=>`<div><small>${title}</small>${selected('risk-'+key,opts,scenario[key],'',title)}</div>`
+    const levels=([-30,-20,-15,-10,-5,0,5,10,15,20,30]).filter(x=>scenario.event==='Demand change'||x<=0)
+    const options=control('event','Market shock',['Demand change','Competitor entry','Capacity loss'])+
+      control('scope','Affected market',['National',...regions])+
+      control('shift','Sales impact',levels.map(x=>[String(x),pct(x,0)]))+
+      control('chance','Desired hit chance',[25,35,40,50,60,70,75,80,90].map(x=>[String(x),pct(x,0)]))
+    const labels=['<80','80–90','90–95','95–100','100–105','105–110','110–120','≥120']
+    const bars=s.bins.map((v,i)=>`<div><span>${labels[i]}%</span><i><b style="width:${100*v/Math.max(...s.bins)}%;background:var(--${i<4?'neutral':'accent'})"></b></i><strong>${pct(100*v/s.n)}</strong></div>`).join('')
+    const gap=d.goal-s.anchor
+    const spread=key=>{const values=s.fairness.map(g=>g[key]);return Math.max(...values)-Math.min(...values)}
+    return section('Market shock simulation',`<div class="riskControls">${options}</div>`+
+      note('The selected impact scales simulated sales in the affected market. It is an assumption, not an estimated causal effect. The active allocation stays unchanged.'),
+      '<button class="outline" data-act="riskReset">Reset</button>')+
+      kpis(metric('National hit chance',pct(s.chance),'Before shock · '+pct(s.base),'target'),
+        metric('Median sales',short(s.interval[1]),'80% range · '+short(s.interval[0])+' – '+short(s.interval[2]),'chart-line'),
+        metric('Regional gap',fmt(spread('proposed'),1)+' pp','Active quotas · '+fmt(spread('current'),1)+' pp','scale'))+
+      '<div class="halves">'+section('Monte Carlo simulation','<div class="riskBars">'+bars+'</div>'+
+        note('Sales as a share of the national goal across '+fmt(s.n)+' joint draws. Pink bars reach plan. Zero observed hits cannot rule out rare events.'))+
+      section('Probability-based targets',`<div class="riskSummary">
+        <div class="row"><span>At ${scenario.chance}% hit chance</span><b>${money(s.anchor,2)}</b></div>
+        <div class="row"><span>National goal</span><b>${money(d.goal,2)}</b></div>
+        <div class="row"><span>Budget adjustment</span><b>${money(gap,2)}</b></div>
+        <div class="row"><span>Mean revised hit chance</span><b>${pct(s.mean)}</b></div></div>`+
+        note(gap>0?'The goal exceeds the combined probability targets. Raising quotas reduces the chance of achieving them.':'The goal fits within the probability targets. Lower quotas can improve hit chances.')+
+        note('The optimizer stays closest to the requested targets after accounting for uncertainty. Wider forecast ranges absorb more of the adjustment.'))+'</div>'+
+      section('Bayesian fairness',note('Average territory hit chances under the selected shock. Downside risk is the chance that a region’s hit rate trails all other territories combined by more than 10 percentage points. This is a review signal, not proof of bias.')+
+        table(s.fairness,[['Region','region'],['Territories','count'],['Active','current',percent],['Revised','proposed',percent],['Revised gap (pp)','gap',v=>fmt(v,1)],['Downside risk','risk',percent]]))+
+      calibration()+
+      section('Territory recommendations',note('Select a territory to see how its quota was calculated. Chances use the same 2,000 draws throughout this page and may differ slightly from the full 8,000-draw forecast.')+
+        table(s.results,[...identity,['Active','target',dollars],['Before shock','base_pct',percent],['After shock','current_pct',percent],['Suggested','recommended',dollars],['Revised chance','proposed_pct',percent]],true),
+        button('export','download','Download recommendations'))
+  }
+  function explainRisk(id){
+    const r=simulation.results.find(v=>v.territory_id===id)
+    const row=d.rows.find(v=>v.territory_id===id)
+    const parts=Object.entries(d.weights).map(([k,w])=>[label(k),d.goal*w*row['share_'+k]]).sort((a,b)=>b[1]-a[1])
+    const line=(name,v)=>`<div class="row detail"><span>${esc(name)}</span><b>${money(v,2)}</b></div>`
+    dialog(id+' · '+r.region,note('Active quota · '+money(r.target,2)+'. '+parts[0][0]+' contributes the most. Approximate contributions from the allocation weights:')+
+      parts.map(([k,v])=>line(k,v)).join('')+
+      note(scenario.event+' · '+pct(r.shift_pct,0)+' sales impact here. At the active quota, the hit chance moves from '+pct(r.base_pct)+' to '+pct(r.current_pct)+'.')+
+      line('Sales threshold for '+scenario.chance+'% hit chance',r.anchor)+line('National budget adjustment',r.adjustment)+
+      line('Recommended quota',r.recommended)+note('The recommendation is '+money(Math.abs(r.target-r.recommended),2)+(r.recommended>r.target?' above ':r.recommended<r.target?' below ':' away from ')+'the active quota. Estimated hit chance · '+pct(r.proposed_pct)+'.'))
+  }
   function forecasts(){
     if(d.demoMode && !diag.n_posterior_draws) return section('Bayesian forecast',note('There is no saved forecast for this quarter.'))+territories()
     if(!diag.n_posterior_draws) return section('Bayesian forecast',note(esc(diag.reason||'No saved forecast for '+quarter(d.quarter)+'. Run the model to calculate intervals and quota probabilities. This can take several minutes.'))+
@@ -485,7 +560,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   }
 
 
-  const views={Dashboard:dashboard, Analytics:analytics, Allocation:allocation, Forecasts:forecasts, Fairness:fairness, Backtesting:backtesting, 'Data quality':dataQuality, Assistant:assistant, Settings:settings}
+  const views={Dashboard:dashboard, Analytics:analytics, Allocation:allocation, Forecasts:forecasts, 'Risk lab':riskLab, Fairness:fairness, Backtesting:backtesting, 'Data quality':dataQuality, Assistant:assistant, Settings:settings}
   function render(){
     if(recent.includes(ui.page)) recent.splice(recent.indexOf(ui.page),1)
     recent.unshift(ui.page)
@@ -603,6 +678,13 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
   }
   root.onchange=e=>{
     const {id,value}=e.target
+    if(id.startsWith('risk-')){
+      const key=id.slice(5)
+      scenario[key]=value
+      if(key==='event') scenario.shift={'Demand change':'0','Competitor entry':'-10','Capacity loss':'-15'}[value]
+      render()
+      return
+    }
     if(id==='scenario') submit('scenario',{preset:value})
     if(id==='quarter') submit('quarter',{quarter:value})
     if(id==='period'){
@@ -647,6 +729,11 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       return
     }
     if(page) return go(page)
+    if(act==='riskReset'){
+      Object.assign(scenario,{scope:'National',shift:'0',chance:'60',event:'Demand change'})
+      return render()
+    }
+    if(id && ui.page==='Risk lab' && b.closest('tbody')) return explainRisk(id)
     if(id) return detail(id)
     if(region) return go('Analytics',{region})
     if(idx) return go('Analytics',{status:names[idx]})
@@ -719,6 +806,7 @@ export default function workspace({parentElement, data: d, setTriggerValue}) {
       case 'source':submit('source',{mode:$('#source').value});break
       case 'rejects':exportRows(d.preview.rejected,'rejected');break
       case 'export':{
+        if(ui.page==='Risk lab') return exportRows(simulation?.results.map(r=>({...r,scenario:scenario.event,scope:scenario.scope,national_goal:d.goal})),'recommendations')
         const datasets={'Data quality':d.coverage,Fairness:d.fairness.group_summary,Backtesting:d.backtest.per_quarter_forecast,Assistant:d.answer?.evidence}
         exportRows(datasets[ui.page] || (ui.page==='Dashboard'?d.rows:filtered()),'quota-'+ui.page.toLowerCase().replaceAll(' ','-'))
         break
